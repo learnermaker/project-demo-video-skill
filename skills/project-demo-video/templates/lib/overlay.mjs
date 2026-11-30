@@ -34,7 +34,9 @@ html.dim #__ticker{opacity:0}
 #__ticker b{color:#37cdbe;font:700 17px 'Segoe UI',system-ui,sans-serif;letter-spacing:.06em}
 #__ticker .sep{color:#34404c}
 #__ticker .v{color:#e8edf2}
-#__cursor{position:fixed;left:0;top:0;width:34px;height:34px;z-index:99999;pointer-events:none;transition:transform .45s cubic-bezier(.45,.05,.25,1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+#__cursor{position:fixed;left:0;top:0;width:64px;height:64px;z-index:99999;pointer-events:none;transition:transform .45s cubic-bezier(.45,.05,.25,1);filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+#__cursor svg{transform-origin:8px 5px;transition:transform .12s ease-out}
+#__cursor.tap svg{transform:scale(.82)}
 .__ring{position:fixed;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:4px solid #37cdbe;z-index:99998;pointer-events:none;animation:__ring .6s ease-out forwards}
 @keyframes __ring{to{transform:scale(3.6);opacity:0}}
 #__label{position:fixed;left:70px;top:66px;z-index:99990;font:600 22px 'Segoe UI',system-ui,sans-serif;color:#04201d;background:#37cdbe;padding:4px 14px;border-radius:999px;opacity:0;transition:opacity .4s}
@@ -45,7 +47,8 @@ export function installOverlay() {
   const cur = document.createElement("div");
   cur.id = "__cursor";
   cur.style.transform = "translate(1200px, 760px)";
-  cur.innerHTML = '<svg viewBox="0 0 24 24" width="34" height="34"><path d="M3 2l7 19 3-8 8-3z" fill="#fff" stroke="#0b0f14" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  // drawn about twice real size so it reads at video scale and leads the viewer's eye to each target
+  cur.innerHTML = '<svg viewBox="0 0 24 24" width="64" height="64"><path d="M3 2l7 19 3-8 8-3z" fill="#fff" stroke="#0b0f14" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   document.documentElement.appendChild(cur);
   const label = document.createElement("div"); label.id = "__label"; document.documentElement.appendChild(label);
   const tick = document.createElement("div"); tick.id = "__ticker"; document.documentElement.appendChild(tick);
@@ -60,8 +63,9 @@ export function installOverlay() {
   // keep the newest transcript line in view
   setInterval(() => { const t = document.querySelector(".transcript"); if (t) t.scrollTop = t.scrollHeight; }, 150);
   window.__cam = { s: 1, tx: 0, ty: 0 };
-  window.__moveCursor = (x, y) => { cur.style.transform = `translate(${x - 6}px, ${y - 4}px)`; };
+  window.__moveCursor = (x, y) => { cur.style.transform = `translate(${x - 8}px, ${y - 5}px)`; }; // offset puts the arrow tip on (x, y)
   window.__clickFx = (x, y) => {
+    cur.classList.add("tap"); setTimeout(() => cur.classList.remove("tap"), 160);
     const r = document.createElement("div"); r.className = "__ring"; r.style.left = x + "px"; r.style.top = y + "px";
     document.documentElement.appendChild(r); setTimeout(() => r.remove(), 700);
   };

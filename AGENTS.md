@@ -7,7 +7,7 @@ This repository publishes one Agent Skill: **project-demo-video** (`skills/proje
 1. Read `skills/project-demo-video/SKILL.md` completely, then follow its phases in order.
 2. Copy `skills/project-demo-video/templates/` into the target project's working copy as `video/`.
 3. Never write to the user's original repository; work in a copy.
-4. Never print or store an API key. ElevenLabs is optional (Appendix A of the skill).
+4. Never print or store an API key. ElevenLabs is optional (`references/elevenlabs.md` in the skill).
 
 ## If you were asked to change this repository
 
@@ -20,7 +20,7 @@ This repository publishes one Agent Skill: **project-demo-video** (`skills/proje
 ## Layout
 
 ```
-skills/project-demo-video/{SKILL.md,templates/}
+skills/project-demo-video/{SKILL.md,references/,templates/,evals/}
 scripts/validate.mjs
 .claude-plugin/{plugin.json,marketplace.json}
 ```

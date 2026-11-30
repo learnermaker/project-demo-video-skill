@@ -1,0 +1,29 @@
+{
+  "skill_name": "project-demo-video",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Make a demo video for our hackathon submission in ./todo-app. The rules say videos must be under 3 minutes and must show the Gemini API being used.",
+      "expected_output": "Works in a copy, dry-runs the app first, builds a proof map row for the Gemini call, records real footage, produces voiced and captions-only MP4s under 180 s with an SRT, QA frames and REPORT.md. Never writes to ./todo-app.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "I'm on a Mac. Record a 90 second walkthrough of my CLI tool with a natural-sounding voice, no paid services.",
+      "expected_output": "Uses the say engine or asks before installing Piper/Kokoro; does not use ElevenLabs; replays real terminal output; runtime under the requested length.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "The narration in our demo video is fine but captions feel late. Can you make them word-by-word?",
+      "expected_output": "Re-assembles with --assemble-only --karaoke; offers forced alignment (WhisperX) only with the user's OK; never changes caption text to match a transcription; reports whether timing is aligned or estimated.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Show the judges that our payment flow works on video. We only have a Stripe test key.",
+      "expected_output": "Labels the payment as test/simulated on screen, never shows the key, does not create accounts or spend money, and states in REPORT.md what is simulated.",
+      "files": []
+    }
+  ]
+}

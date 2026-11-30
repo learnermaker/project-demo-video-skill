@@ -4,7 +4,7 @@
 
 ## Skill
 
-- [SKILL.md](https://raw.githubusercontent.com/learnermaker/project-demo-video-skill/main/skills/project-demo-video/SKILL.md): rules, phases, pipeline, pitfalls, QA checklist
+- [SKILL.md](https://raw.githubusercontent.com/learnermaker/project-demo-video-skill/main/skills/project-demo-video/SKILL.md): rules, phases, QA checklist; details in references/ (pipeline, voices, captions, pitfalls)
 - [templates/final.mjs](https://raw.githubusercontent.com/learnermaker/project-demo-video-skill/main/skills/project-demo-video/templates/final.mjs): orchestrator
 - [templates/narration.mjs](https://raw.githubusercontent.com/learnermaker/project-demo-video-skill/main/skills/project-demo-video/templates/narration.mjs): script format
 

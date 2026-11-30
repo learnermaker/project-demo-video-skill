@@ -1,0 +1,27 @@
+# How the pipeline works
+
+Read this before you change `lib/recorder.mjs`, `lib/director.mjs`, `lib/overlay.mjs` or the assembly in `final.mjs`.
+
+The optional `templates/audio-qa.mjs` script measures the final media audio stream using FFmpeg EBU R128 loudness analysis. It does not rewrite the file. See `docs/PRODUCTION_QUALITY.md` for optional speech-alignment and motion-renderer guidance.
+
+**Recorder** (`lib/recorder.mjs`). Playwright's own `recordVideo` caps bitrate and blurs small text, so this uses Chromium screencast: JPEG frames (quality 92) are stamped when they arrive, written to disk and encoded at a constant 30 fps with libx264 crf 17. Static screens produce few frames; the last frame is held. Timestamps come from one clock (`performance.timeOrigin + performance.now()`), the same one the director uses.
+
+**Director** (`lib/director.mjs`). Each narration line is a *segment*. `d.seg(id, actions, {tail})` records the start time, runs the on-screen actions, then holds until the line has finished playing plus `tail * 0.45` seconds (tails are trimmed globally to fit the limit). The marks (`id`, start, end, text) are saved to `video/out/<scene>.marks.json`. Because audio is later placed **at the recorded marks**, picture and voice cannot drift. Rule for a beat: do the action inside the segment and make sure the action finishes before the narration does; if the line is shorter than the action, split it into two lines (this is why one story beat became `sim9` and `sim10`).
+
+**Audio** (`final.mjs`). Each WAV is delayed to its global start with `adelay`, mixed with `amix=normalize=0`, limited with `alimiter`, and padded with `apad=whole_dur=<total>` (without the pad, `-shortest` cuts the end of the video).
+
+**Captions.** Cues are the narration text split at sentence ends (decimals such as "2.0" are protected) and at commas when over 82 characters. Word times come from `<tts-dir>/words.json` when present, otherwise they are estimated from length; `--karaoke` highlights the spoken word (see [captions.md](captions.md)). The `.srt` is shipped. The burned-in version uses a generated **ASS file with `PlayResX: 1920, PlayResY: 1080`** and font size 36. Do not burn an SRT with `force_style`: libass scales it against a 288-pixel-high canvas and the text comes out about four times too big.
+
+**Overlay** (`lib/overlay.mjs`), injected into the recorded app page only (the app itself is not edited):
+- a 1920x1080 layout override (`SIM_CSS`);
+- a visible cursor, drawn about twice real size so it reads at video scale, glides to each target, taps, and a ring shows the click; wait about 0.5 s for the glide before clicking, and wait for a camera move to finish before aiming (coordinates are measured on screen);
+- a step label chip (top left) naming the beat in at most 12 words;
+- a ticker strip showing the last real request (method, tool, status, ms, who): live proof on every beat;
+- a camera: `__focus(selector, {crop, maxZoom, dim})` is a CSS transform on `body`, so text re-renders crisp; `dim` fades everything else; `__reset()` returns to full view;
+- transcript auto-scroll.
+
+**Pages** (`pages/*.html`) are static cards driven by tiny APIs (`window.step(n)`, `window.T.type/out/mark`, `window.C.show`, `window.A.view/rows`), recorded the same way as the app.
+
+**Code tour.** Excerpts are read from the real files at record time by regex on the first line, so line numbers are always correct. At most about 14-16 lines per screen (fonts 25 px, line height 38 px); long lines wrap; highlight lines with regexes. Never include a line that holds a secret.
+
+**Wire log (optional, recommended).** If the project has a server, add a small `onWire` hook that records method, tool, status, ms, caller identity (never the token) and the JSON bodies, and serve it at `GET /api/wire`. The drawer and the ticker read it. This is the cheapest honest way to show "a real call happened".

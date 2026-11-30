@@ -1,9 +1,10 @@
 // npm run video:final: the submission video, end to end.
-//   1. narration audio (Windows built-in speech) + measured line lengths
+//   1. narration audio (OS built-in voice by default, see lib/tts.mjs) + measured line lengths
 //   2. real proof commands captured (Inspector CLI, OAuth checks)      -> video/out/proofs.json
 //   3. every scene recorded at 1080p (simulator, terminals, code, diagrams)
 //   4. two cuts: with voice, and captions only (no voice), plus the .srt
 // Usage: node video/final.mjs [--scenes sim,close] [--reuse-tts] [--reuse-proofs] [--out <dir>]
+//          [--tts windows|say|espeak|piper|command] [--voice <name or model.onnx>] [--tts-cmd "<cli> {text} {out}"] [--rate n] [--karaoke]
 import { chromium } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -30,7 +31,7 @@ const NAME = arg("name", "thread-final"); // output base name
 const single = flag("single"); // write only <name>.mp4 (with voice)
 const durations = assembleOnly || flag("reuse-tts") || arg("tts-dir") && existsSync(`${ttsDir}durations.json`)
   ? JSON.parse(readFileSync(`${ttsDir}durations.json`, "utf8"))
-  : synthAll(ttsDir, { voice: arg("voice", "Microsoft Zira"), rate: Number(arg("rate", "1")) });
+  : synthAll(ttsDir, { engine: arg("tts"), voice: arg("voice"), rate: Number(arg("rate", "1")), cmd: arg("tts-cmd") });
 const texts = Object.fromEntries(scenes.flatMap((s) => s.segs).map((g) => [g.id, g.text]));
 console.log(`narration: ${Object.values(durations).reduce((a, b) => a + b, 0).toFixed(1)} s of speech`);
 
@@ -70,7 +71,9 @@ console.log(`total runtime ${total.toFixed(1)} s`);
 if (total >= LIMIT) throw new Error(`video is ${total.toFixed(1)} s; the limit is ${LIMIT} s`);
 writeFileSync(`${outDir}${single ? "timeline-" + NAME : "timeline"}.json`, JSON.stringify({ total, timeline }, null, 2));
 
-// captions: the narration text itself, split at sentence/clause breaks, timed across the spoken length
+// captions: the narration text itself, split at sentence/clause breaks.
+// Word timing comes from <tts-dir>/words.json when present (forced alignment, see align-words.mjs);
+// otherwise it is estimated from text length. Lines whose aligned word count differs fall back to the estimate.
 const chunks = (text, max = 82) => {
   const out = [];
   for (const sentence of text.replace(/(\d)\.(\d)/g, "$1<DOT>$2").match(/[^.?!]+[.?!]?/g).map((x) => x.trim().replace(/<DOT>/g, ".")).filter(Boolean)) {
@@ -83,41 +86,53 @@ const chunks = (text, max = 82) => {
   }
   return out;
 };
+const aligned = existsSync(`${ttsDir}words.json`) ? JSON.parse(readFileSync(`${ttsDir}words.json`, "utf8")) : {};
+const cues = []; // { start, end, text, words: [{ w, s, e }] } in global seconds
+for (const t of timeline) for (const k of t.marks) {
+  const parts = chunks(k.text).map((p) => p.split(/\s+/));
+  const nWords = parts.reduce((a, p) => a + p.length, 0);
+  const al = aligned[k.id];
+  // word counts differ when the speech hints spell things out ("MCP" -> "M C P"): keep the aligned speech span, estimate inside it
+  if (al && al.length !== nWords) console.warn(`captions: ${k.id} has ${al.length} aligned words for ${nWords} caption words; word timing estimated`);
+  const from = al?.length ? k.gStart + al[0].start : k.gStart, to = al?.length ? k.gStart + al.at(-1).end : k.gEnd;
+  let i = 0, at = from;
+  const weight = parts.flat().reduce((a, w) => a + w.length + 1, 0), per = (to - from) / weight;
+  for (const p of parts) {
+    const words = p.map((w) => {
+      if (al?.length === nWords) { const x = al[i++]; return { w, s: k.gStart + x.start, e: k.gStart + x.end }; }
+      const s = at; at += (w.length + 1) * per; return { w, s, e: at };
+    });
+    cues.push({ start: words[0].s, end: words.at(-1).e, text: p.join(" "), words });
+  }
+}
+// close tiny gaps so a cue stays up until the next one starts within the same line of speech
+for (let j = 0; j + 1 < cues.length; j++) if (cues[j + 1].start - cues[j].end < 0.25) cues[j].end = cues[j + 1].start;
 const stamp = (sec) => {
   const ms = Math.round(sec * 1000);
   const p = (n, w = 2) => String(n).padStart(w, "0");
   return `${p(Math.floor(ms / 3600000))}:${p(Math.floor((ms % 3600000) / 60000))}:${p(Math.floor((ms % 60000) / 1000))},${p(ms % 1000, 3)}`;
 };
-const srt = [];
-let n = 0;
-for (const t of timeline) for (const k of t.marks) {
-  const parts = chunks(k.text), weight = parts.reduce((a, p) => a + p.length, 0);
-  let at = k.gStart;
-  for (const p of parts) {
-    const len = ((k.gEnd - k.gStart) * p.length) / weight;
-    srt.push(String(++n), `${stamp(at)} --> ${stamp(at + len)}`, p, "");
-    at += len;
-  }
-}
-writeFileSync(`${finalDir}${NAME}.srt`, srt.join("\n"));
+writeFileSync(`${finalDir}${NAME}.srt`, cues.map((c, j) => `${j + 1}\n${stamp(c.start)} --> ${stamp(c.end)}\n${c.text}\n`).join("\n"));
 
-// burned-in captions use a native 1080p ASS file (the .srt above carries the same cues)
+// burned-in captions use a native 1080p ASS file (the .srt above carries the same cues).
+// --karaoke highlights each word as it is spoken (accent colour), the rest of the cue stays white.
+const karaoke = flag("karaoke");
 const assTime = (sec) => {
   const cs = Math.round(sec * 100);
   const p = (n) => String(n).padStart(2, "0");
   return `${Math.floor(cs / 360000)}:${p(Math.floor((cs % 360000) / 6000))}:${p(Math.floor((cs % 6000) / 100))}.${p(cs % 100)}`;
 };
-const seconds = (x) => { const m = /(\d+):(\d+):(\d+),(\d+)/.exec(x); return +m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000; };
-const cues = srt.join("\n").split("\n\n").filter(Boolean).map((b) => b.split("\n"));
+const cs = (sec) => Math.max(0, Math.round(sec * 100));
+const assText = (c) => !karaoke ? c.text
+  : `{\\k${cs(c.words[0].s - c.start)}}` + c.words.map((x, j) => `{\\k${cs((c.words[j + 1]?.s ?? c.end) - x.s)}}${x.w}`).join(" ");
+// karaoke: PrimaryColour = spoken (accent #37cdbe as BGR), SecondaryColour = not yet spoken (white)
+const primary = karaoke ? "&H00BECD37" : "&H00FFFFFF";
 const ass = [
   "[Script Info]", "ScriptType: v4.00+", "PlayResX: 1920", "PlayResY: 1080", "WrapStyle: 2", "",
   "[V4+ Styles]", "Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding",
-  "Style: Default,Segoe UI Semibold,36,&H00FFFFFF,&H00FFFFFF,&HB0101010,&HB0101010,0,0,0,0,100,100,0,0,3,10,0,2,120,120,38,1", "",
+  `Style: Default,Segoe UI Semibold,36,${primary},&H00FFFFFF,&HB0101010,&HB0101010,0,0,0,0,100,100,0,0,3,10,0,2,120,120,38,1`, "",
   "[Events]", "Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text",
-  ...cues.map((c) => {
-    const [a, b] = c[1].split(" --> ").map(seconds);
-    return `Dialogue: 0,${assTime(a)},${assTime(b)},Default,,0,0,0,,${c.slice(2).join(" ")}`;
-  }),
+  ...cues.map((c) => `Dialogue: 0,${assTime(c.start)},${assTime(c.end)},Default,,0,0,0,,${assText(c)}`),
 ];
 writeFileSync(`${outDir}captions.ass`, ass.join("\n") + "\n");
 

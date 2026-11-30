@@ -61,14 +61,16 @@ Optional extras you can ask for: *"use ElevenLabs voice <id>"*, *"captions only"
 
 - Node.js 22 or newer.
 - In the project copy: `@playwright/test` with Chromium, and `ffmpeg-static` (the skill explains how to add them without changing your repo's dependencies).
-- Speech: the built-in templates use Windows `System.Speech`. macOS and Linux need a small adaptation of one file (`lib/tts.mjs`), described in the skill. The optional audio QA script uses the existing `ffmpeg-static` dependency.
-- ElevenLabs (optional): an account and API key. The free plan works with the built-in premade voices only (see Appendix A in the skill).
+- Speech: the OS built-in voice by default (Windows `System.Speech`, macOS `say`, Linux `espeak-ng`). Optional local neural voices (Piper, Kokoro) or any CLI via `--tts command`; see `references/voices.md`. The optional audio QA script uses the existing `ffmpeg-static` dependency.
+- ElevenLabs (optional): an account and API key. The free plan works with the built-in premade voices only (see `references/elevenlabs.md` in the skill).
 
 ## What is inside
 
 ```
 skills/project-demo-video/
-  SKILL.md                 the skill: rules, 10 phases with "done when" checks, pitfalls, QA checklist
+  SKILL.md                 the skill: rules, 10 phases with "done when" checks, QA checklist
+  references/              opened on demand: pipeline, voices, captions, ElevenLabs, pitfalls, reference run
+  evals/evals.json         test prompts for checking the skill with an agent
   templates/               a working pipeline to copy into the project
     final.mjs              orchestrator: speech, proofs, record all scenes, assemble both cuts
     audio-qa.mjs          optional EBU R128 loudness and true-peak measurement

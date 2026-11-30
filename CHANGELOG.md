@@ -2,6 +2,10 @@
 
 ## 1.1.0 (unreleased)
 
+- Voices on every OS: `--tts windows|say|espeak|piper|command` (default follows the OS, no download). Non-Windows engines are trimmed, paced with `--rate` and converted to 48 kHz WAV through ffmpeg-static. Kokoro and edge-tts work through `--tts command`.
+- Word-timed captions: optional `--karaoke` highlight; `align-words.mjs` turns WhisperX output into `words.json`, used automatically when present; estimated timing stays the fallback.
+- Larger overlay cursor (about twice real size) with a click tap.
+- Progressive disclosure: pipeline, pitfalls, ElevenLabs and the reference run moved from `SKILL.md` to `references/`; new `voices.md` and `captions.md`; broader trigger description; `evals/evals.json`.
 - Document the HyperFrames evaluation, isolated-renderer architecture and proof-of-concept acceptance gates; no renderer dependency added.
 
 - Add an optional local EBU R128 audio measurement script for integrated loudness, true peak and loudness range.

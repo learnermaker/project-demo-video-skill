@@ -4,9 +4,9 @@ Thanks for helping. This repo is small on purpose: one skill, one set of templat
 
 ## Good first contributions
 
-- A macOS (`say`) or Linux (`espeak-ng`, Piper) speech adapter for `templates/lib/tts.mjs`.
+- Reports from running the `say`, `espeak`, `piper` or `command` voice engines on macOS or Linux.
 - New scene templates (mobile app, CLI-only project, data dashboard).
-- Fixes to the pitfalls table in `SKILL.md` with the symptom, the cause and the fix.
+- Fixes to the pitfalls table in `skills/project-demo-video/references/pitfalls.md` with the symptom, the cause and the fix.
 - Better steps for agents that struggled: tell us where yours got stuck (open an issue).
 
 ## Rules

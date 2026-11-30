@@ -1,8 +1,8 @@
 ---
 name: project-demo-video
-description: Produce a narrated, captioned 1080p demo video (3 minutes or less) for any software project, hackathon entry or product, as code, with Playwright and ffmpeg-static. Records the real app, replays real terminal proof output, tours real source code, draws diagrams, adds speech (Windows built-in voice by default, ElevenLabs optional) and burns in captions. Use when asked to make, redo or re-time a demo, pitch or submission video, or to prove on video that a project works.
+description: Produce a narrated, captioned 1080p demo video (3 minutes or less) for any software project, hackathon entry or product, as code, with Playwright and ffmpeg-static. Records the real running app, replays real terminal proof output, tours real source code, draws diagrams, adds a voice (the OS built-in voice by default on Windows, macOS or Linux; local neural voices such as Piper or Kokoro, or ElevenLabs, optional) and burns in captions, optionally word-by-word. Use whenever the user wants a demo, walkthrough, screencast, product tour, launch, pitch or hackathon submission video, wants an existing demo video redone, re-timed or re-voiced, or wants to prove on video that a project really works, even if they do not say "video" (for example "record the app for the judges").
 license: MIT
-compatibility: Needs Node.js 22+ with @playwright/test (Chromium) and ffmpeg-static in the project copy. Speech synthesis in the templates is Windows-only (System.Speech); other systems need a small adaptation of lib/tts.mjs. ElevenLabs is optional and needs an account and API key.
+compatibility: Needs Node.js 22+ with @playwright/test (Chromium) and ffmpeg-static in the project copy. The default voice uses what the OS ships (Windows System.Speech, macOS say, Linux espeak-ng). Piper, Kokoro, WhisperX and ElevenLabs are optional and never required.
 metadata:
   version: "1.1.0"
   category: video-production
@@ -15,7 +15,7 @@ Build the demo video **as code** so it can be re-rendered in minutes after any c
 
 This skill is written so a less capable coding agent can follow it step by step. Follow the phases in order. Each phase has a **Done when** line: do not move on until it is true. Copy files from `templates/` instead of writing them again.
 
-Install: copy this whole folder (SKILL.md and `templates/`) to the agent's skills folder, for example `~/.claude/skills/project-demo-video/`, or just point the agent at `SKILL.md`.
+Install: copy this whole folder (SKILL.md, `references/` and `templates/`) to the agent's skills folder, for example `~/.claude/skills/project-demo-video/`, or just point the agent at `SKILL.md`.
 
 ## What you produce
 
@@ -46,7 +46,7 @@ Install: copy this whole folder (SKILL.md and `templates/`) to the agent's skill
 node --version          # 22+ (24 recommended; .mjs files must be plain JavaScript, no TypeScript casts)
 ```
 - In the project copy: `@playwright/test` (with Chromium installed) and `ffmpeg-static` must exist. Check: `node -e "import('@playwright/test').then(async m=>{const b=await m.chromium.launch();console.log(b.version());await b.close()})"` and `node -e "import('ffmpeg-static').then(m=>console.log(m.default))"`. If missing and the project forbids new dependencies, put them in a separate tools folder and point to it.
-- Speech: Windows PowerShell with `System.Speech` (built in). On macOS use `say`, on Linux `espeak-ng`; then you must adapt `templates/lib/tts.mjs` (only `synthAll` and `tts.ps1` are OS-specific).
+- Speech: the default engine follows the OS and needs no download: Windows `System.Speech` (built in), macOS `say` (built in), Linux `espeak-ng` (`apt install espeak-ng`). For a more natural local voice see [references/voices.md](references/voices.md).
 - No `ffprobe` ships with ffmpeg-static: measure durations from WAV headers (`wavSeconds` in `templates/lib/tts.mjs`) and from the recorder's own timing.
 - Windows shell notes: prefer the Write and Edit tools for any file that contains backslashes, regexes or `$`. Inline `python -c`/heredoc rewriting of JS silently corrupts escapes. Foreground `sleep` is blocked in some agents: wait with `until grep -q "done" log; do sleep 10; done`.
 
@@ -108,8 +108,9 @@ Edit only what is project-specific:
 | `video/final.mjs` | the `LIMIT` constant and scene order (order comes from `narration.mjs`) |
 | `video/thumbnail.mjs`, `video/docs.mjs` | titles and the `SHOT` table |
 | `video/audio-qa.mjs` | optional final audio loudness measurement |
+| `video/align-words.mjs` | optional: converts forced-alignment output to word timings for captions |
 
-Do not edit `lib/recorder.mjs`, `lib/director.mjs`, `lib/tts.*` unless something is broken.
+Do not edit `lib/recorder.mjs`, `lib/director.mjs`, `lib/tts.*` unless something is broken; read [references/pipeline.md](references/pipeline.md) first if you must.
 
 **Optional motion-renderer path:** use HyperFrames only for designed title cards, transitions and explanatory diagrams when the existing HTML cards are insufficient. It must never replace Playwright footage of the real app, terminal proof or source-code evidence. Keep it in a disposable sidecar workspace, pin its CLI version, use local assets, and export silent intermediate clips for the existing FFmpeg assembler. Do not add it to the user's app dependencies or make it a prerequisite. HyperFrames' local CLI requires system FFmpeg; the existing `ffmpeg-static` package may not satisfy that prerequisite. If the CLI doctor fails, skip this path rather than installing software or changing PATH without approval. Follow [the renderer evaluation and proof-of-concept gates](../../docs/HYPERFRAMES_EVALUATION.md). This path is optional and has not been validated on every platform.
 
@@ -117,8 +118,8 @@ Do not edit `lib/recorder.mjs`, `lib/director.mjs`, `lib/tts.*` unless something
 `node video/proofs.mjs` starts a fresh server, runs the real commands (official inspector or client CLI, auth checks, install/boot output) and saves what they printed to `video/out/proofs.json`. The terminal scenes **replay this captured output** in an HTML terminal at a readable size. Rules: show the real command text (shorten only the package path); truncate very long output visibly (a dim "... N lines ..." line) and put "Recorded run" in the chip; never print tokens; pretty-print JSON and say so if you do.
 
 ### Phase G: Narration audio
-Default (no account needed): `node video/final.mjs --rate 2` makes one WAV per line with the built-in Windows voice (`Microsoft Zira`) and measures each length. Rate 1 is about 150 s of speech for the reference script, rate 2 about 139 s, rate 3 is too fast. Pick the slowest rate that keeps the whole video under the limit.
-Optional human-sounding voice: see Appendix A. Everything below works the same with either.
+Default (no account, no download): `node video/final.mjs --rate 2` makes one WAV per line with the OS built-in voice (`--tts windows|say|espeak`, chosen automatically) and measures each length. On Windows, rate 1 is about 150 s of speech for the reference script, rate 2 about 139 s, rate 3 is too fast; other engines use the same scale (each step is about 6% faster). Pick the slowest rate that keeps the whole video under the limit.
+Optional natural voice: local and free with Piper or Kokoro (`--tts piper` or `--tts command`), or ElevenLabs with an account. See [references/voices.md](references/voices.md). Everything below works the same with any voice.
 
 ### Phase H: Record and assemble
 ```bash
@@ -132,7 +133,7 @@ A full run takes 6-10 minutes; run it in the background and poll the log. The sc
 Important: if you change narration text or the voice, durations change, so **every** scene must be re-recorded (the marks come from the durations). Changing only visuals of one scene means `--scenes <id> --reuse-tts`.
 
 ### Phase I: QA (never skip, never trust the log)
-1. Extract frames at the end of each narration line from the final MP4: `ffmpeg -ss <markEnd-0.3> -i final.mp4 -frames:v 1 frame.png` (the timeline is in `video/out/timeline.json`). View them. Check legibility at 1080p, empty space, clipped text, caption position and size, sync (the caption's event is on screen), no secret, no vendor mention, honesty labels present.
+1. Extract frames at the end of each narration line from the final MP4: `ffmpeg -ss <markEnd-0.3> -i final.mp4 -frames:v 1 frame.png` (the timeline is in `video/out/timeline.json`). With `--karaoke`, also check that the highlighted word matches the voice. View them. Check legibility at 1080p, empty space, clipped text, caption position and size, sync (the caption's event is on screen), no secret, no vendor mention, honesty labels present.
 2. Run `node video/audio-qa.mjs <final-video.mp4>` to measure integrated loudness, true peak and loudness range with FFmpeg EBU R128. Review warnings and listen to the mix; the script measures only and does not normalize or guarantee perceptual quality. Keep `volumedetect` as a quick peak/mean diagnostic if useful.
 3. Duration under the limit in both cuts; both files have a video and an audio stream.
 4. `grep -ril "<vendor words>" video/pages video/narration.mjs <output docs>` returns nothing except an allowed model id.
@@ -142,33 +143,7 @@ Important: if you change narration text or the voice, durations change, so **eve
 ### Phase J: Deliverables
 Generate `narration.md` and `shotlist.md` with `node video/docs.mjs <outdir>` (real timestamps). Copy the MP4s, SRT, thumbnail (`node video/thumbnail.mjs <png>`), the QA frames, and the changed repo files (all differing files between the original and your copy, at their repo paths). Write `COPY_LIST.md` (bug fixes first, then new files, suggested commit messages, "run build and verify after copying"), `README-snippet.md` (run command, entry-point file:line, client file:line, skill file, video link placeholder) and `REPORT.md` (done, what the user must do, risks). Say plainly what you could not check (for example, you could not listen to the voice).
 
-## 3. How the pipeline works (read before changing it)
-
-The optional `templates/audio-qa.mjs` script measures the final media audio stream using FFmpeg EBU R128 loudness analysis. It does not rewrite the file. See `docs/PRODUCTION_QUALITY.md` for optional speech-alignment and motion-renderer guidance.
-
-**Recorder** (`lib/recorder.mjs`). Playwright's own `recordVideo` caps bitrate and blurs small text, so this uses Chromium screencast: JPEG frames (quality 92) are stamped when they arrive, written to disk and encoded at a constant 30 fps with libx264 crf 17. Static screens produce few frames; the last frame is held. Timestamps come from one clock (`performance.timeOrigin + performance.now()`), the same one the director uses.
-
-**Director** (`lib/director.mjs`). Each narration line is a *segment*. `d.seg(id, actions, {tail})` records the start time, runs the on-screen actions, then holds until the line has finished playing plus `tail * 0.45` seconds (tails are trimmed globally to fit the limit). The marks (`id`, start, end, text) are saved to `video/out/<scene>.marks.json`. Because audio is later placed **at the recorded marks**, picture and voice cannot drift. Rule for a beat: do the action inside the segment and make sure the action finishes before the narration does; if the line is shorter than the action, split it into two lines (this is why one story beat became `sim9` and `sim10`).
-
-**Audio** (`final.mjs`). Each WAV is delayed to its global start with `adelay`, mixed with `amix=normalize=0`, limited with `alimiter`, and padded with `apad=whole_dur=<total>` (without the pad, `-shortest` cuts the end of the video).
-
-**Captions.** Cues are the narration text split at sentence ends (decimals such as "2.0" are protected) and at commas when over 82 characters, with time split in proportion to length. The `.srt` is shipped. The burned-in version uses a generated **ASS file with `PlayResX: 1920, PlayResY: 1080`** and font size 36. Do not burn an SRT with `force_style`: libass scales it against a 288-pixel-high canvas and the text comes out about four times too big.
-
-**Overlay** (`lib/overlay.mjs`), injected into the recorded app page only (the app itself is not edited):
-- a 1920x1080 layout override (`SIM_CSS`);
-- a visible cursor glides to each target, then a ring shows the click; wait about 0.5 s for the glide before clicking, and wait for a camera move to finish before aiming (coordinates are measured on screen);
-- a step label chip (top left) naming the beat in at most 12 words;
-- a ticker strip showing the last real request (method, tool, status, ms, who): live proof on every beat;
-- a camera: `__focus(selector, {crop, maxZoom, dim})` is a CSS transform on `body`, so text re-renders crisp; `dim` fades everything else; `__reset()` returns to full view;
-- transcript auto-scroll.
-
-**Pages** (`pages/*.html`) are static cards driven by tiny APIs (`window.step(n)`, `window.T.type/out/mark`, `window.C.show`, `window.A.view/rows`), recorded the same way as the app.
-
-**Code tour.** Excerpts are read from the real files at record time by regex on the first line, so line numbers are always correct. At most about 14-16 lines per screen (fonts 25 px, line height 38 px); long lines wrap; highlight lines with regexes. Never include a line that holds a secret.
-
-**Wire log (optional, recommended).** If the project has a server, add a small `onWire` hook that records method, tool, status, ms, caller identity (never the token) and the JSON bodies, and serve it at `GET /api/wire`. The drawer and the ticker read it. This is the cheapest honest way to show "a real call happened".
-
-## 4. Layout and design rules
+## 3. Layout and design rules
 
 - Canvas 1920x1080. Keep the **bottom 100 px free** for captions. Fonts at least 25 px for code and terminal text, 30+ for card text.
 - **No dead space.** If a screen is more than a quarter empty, enlarge, add a real element (ticker, second panel) or zoom. Re-check every screen at full size.
@@ -178,7 +153,7 @@ The optional `templates/audio-qa.mjs` script measures the final media audio stre
 - Chips label scenes ("Recorded run", "AWS CDK stack: synthesized, not deployed"); the footer of the closing card states what is simulated.
 - Thumbnail: render with `page.setContent` and a base64 data-URL image (`file://` images are blocked from `about:blank`); use a frame without captions.
 
-## 5. Time budget (reference numbers)
+## 4. Time budget (reference numbers)
 
 | Item | Seconds |
 |---|---|
@@ -189,28 +164,7 @@ The optional `templates/audio-qa.mjs` script measures the final media audio stre
 
 Levers, in order: shorten lines; reduce `tail` values; raise speech rate (not above +3 for Windows, 1.15x for neural); cut a scene's hold times; merge scenes. Never cut the proof scenes.
 
-## 6. Pitfalls and fixes
-
-| Symptom | Cause and fix |
-|---|---|
-| Captions huge | burned an SRT with `force_style`; use the generated ASS with PlayRes 1920x1080 |
-| Video ends 1 s early | audio shorter than video and `-shortest`; add `apad=whole_dur` |
-| Terminal command still typing when the narration ends | typing too slow; type per animation frame (`per = round(cps/60)` characters) |
-| Click lands in the wrong place | camera still moving; wait for the transition before measuring |
-| Beat narrated before the result appears | action longer than the line; split into two lines or shorten the action |
-| Caption cuts "2.0" into "2." and "0" | protect decimal points before sentence splitting |
-| Text clipped at the right edge of a code block | use `pre-wrap` with `overflow-wrap:anywhere`, fewer lines |
-| Blurry text | used `recordVideo`; use the screencast recorder |
-| Browser sign-in shows a red banner | `fetch(..., {redirect:"manual"})` hides `Location` in browsers; follow the redirect and read the code from `res.url` |
-| Panel empty although the server has data | UI reads a different response field than the API returns; fix the UI mapping |
-| Python/sed edit corrupted a regex or a newline | use the Edit tool; never rewrite JS with shell one-liners on Windows |
-| `.mjs` fails with "Unexpected token" | TypeScript syntax (`as`, `!`) in a plain JS file |
-| `curl` fails "CRYPT_E_REVOCATION_OFFLINE" | add `--ssl-no-revoke` for a public file; extract archives with PowerShell `tar`, not Git Bash `tar` |
-| Long command "moved to background" | normal; poll its log with an `until` loop instead of sleeping |
-| Frame count tiny for static scenes | expected; frames are only produced when the screen changes |
-| Narration changed but video looks out of sync | scenes were not re-recorded; re-run without `--reuse-tts` and without `--scenes` |
-
-## 7. Quality bar (self-check before you report)
+## 5. Quality bar (self-check before you report)
 
 - [ ] Every claim in the proof map is visible or audible in a specific scene.
 - [ ] The app was run from the documented command; shown commands are literal.
@@ -222,37 +176,13 @@ Levers, in order: shorten lines; reduce `tail` values; raise speech rate (not ab
 - [ ] The project's own checks pass with your fixes applied in the copy.
 - [ ] REPORT lists what you could not verify.
 
-## Appendix A: ElevenLabs human voice (optional)
+## 6. References (open only when needed)
 
-Skip this appendix unless the user asks for a more human voice. The default Windows voice is enough to deliver a complete video.
-
-1. **Connect (the user approves in a browser).** In a separate folder (not the repo): `npx -y @elevenlabs/cli@latest onboard init`, then do exactly what each reply's `say`/`run` fields say. `onboard connect --env-path .env.local` opens a page; the user clicks Authorize and the key is saved to `.env.local`. **Never print, cat or paste the key**; never ask for it in chat; never put it in code (the SDK reads `ELEVENLABS_API_KEY`). The tool will ask what to build and wait for the user's answer; relay it, then run `onboard check --answered --env-path .env.local`. Install the SDK in that folder: `npm install @elevenlabs/elevenlabs-js`. Load the key with `node --env-file=.env.local`.
-2. **Free plan facts.** About 10,000 characters per month. **Voices from the public Voice Library (category "professional") are blocked through the API on the free plan** (HTTP 402 `paid_plan_required`); only the built-in premade voices work, unless the user adds credits. Check a voice without spending: `node --env-file=.env.local templates/elevenlabs/check-voice.mjs <voiceId>` (shows plan and voice category). If the voice is blocked, tell the user and offer premade voices; do not spend credits or money without their yes. Premade male narration voices: George `JBFqnCBsd6RMkjVDRZzb`, Daniel `onwK4e9ZLuTAKqWW03F9`, Eric `cjVigY5qzO86Huf0OWal`, Chris `iP95p4xoKVk53GoZ742B`, Brian `nPczCjzI2devNBz1zQrb`, Will `bIHbv24MWmeRgasZH58o`. Female: Alice `Xb7hH8MSUJpSbSDYk0k2`, Sarah `EXAVITQu4vr4xnSDxMaL`. If the user says "do not render", do not generate even short samples.
-3. **Render.** `node --env-file=.env.local render-narration.mjs <voiceId> <repo>/video/out/tts-human <repo>`. It uses model `eleven_v4` (settings: stability 0.55, similarity 0.75), writes one cached MP3 per line (cache key = hash of text, voice, model, settings, so re-runs cost nothing), converts to 48 kHz mono WAV and writes `durations.json`. It uses `spokenHuman()` from `narration.mjs` (acronyms spelled "M-C-P", "O-Auth"). The reference script costs about 2,100 characters.
-4. **Trim silence the safe way.** `silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse`. Do **not** use `stop_periods`: it cuts the line at its first pause (a 140 s narration came out as 72 s).
-5. **Pace.** A natural voice is slower. If the total is too long, speed up with `TEMPO=1.12` (`atempo`, pitch preserved) before you shorten text; text changes cost credits.
-6. **Build.** `node video/final.mjs --tts-dir video/out/tts-human --name <my_video> --single --reuse-proofs` writes `<my_video>.mp4` and `<my_video>.srt`. It does not touch the other cuts.
-7. Listen is not possible for an agent: say so in the report and ask the user to listen once.
-
-## Appendix B: Reference run (so you can sanity-check your numbers)
-
-Project: an MCP server plus a simulated assistant UI. Scenes and lengths (seconds): hook 12.5, boot 5.4, sim 60, inspector 17-22, auth 11, code 15.5, architecture 9, cloud stack 11, honesty 12, close 12.7; total 168-172. Frames per scene 20-1600. Narration 28 lines, 2,100 characters. Full render about 7 minutes on a laptop; final encode with `-preset slow` takes about 2 minutes per cut.
-
-## Appendix C: Command cheat-sheet
-
-```bash
-# workspace
-robocopy <repo> <scratch>\<copy> /E /XD node_modules .git cdk.out test-results   # Windows
-cd <scratch>\<copy> && npm ci
-# run the app and look (dry run)
-npm run demo            # or the README command, default port
-# build the video
-node video/final.mjs --rate 2
-# check the result (plain `ffmpeg` is usually not installed: use the bundled binary,
-# node -e "import('ffmpeg-static').then(m=>console.log(m.default))" prints its path; call it instead of `ffmpeg`)
-ffmpeg -i out.mp4                                        # duration, streams
-ffmpeg -ss 45.2 -i out.mp4 -frames:v 1 frame.png         # one frame
-ffmpeg -i out.mp4 -af volumedetect -f null -             # loudness
-# project checks (in the copy)
-npm run verify && npm test
-```
+| File | Open it when |
+|---|---|
+| [references/pipeline.md](references/pipeline.md) | you need to understand or change the recorder, director, audio mix, captions or overlay |
+| [references/voices.md](references/voices.md) | the user wants a different or more natural voice, or you are not on Windows |
+| [references/captions.md](references/captions.md) | the user wants word-by-word captions or more precise caption timing |
+| [references/elevenlabs.md](references/elevenlabs.md) | the user asks for ElevenLabs specifically |
+| [references/pitfalls.md](references/pitfalls.md) | something on the video looks wrong (symptom → cause → fix table) |
+| [references/reference-run.md](references/reference-run.md) | you want to sanity-check numbers, or need the command cheat-sheet |
