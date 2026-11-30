@@ -74,7 +74,7 @@ Start the app the way a judge would (`npm run demo` or the README command) on it
 - every state the story needs actually renders (the first run of the reference project showed a failed sign-in, an empty inbox and a missing key view, all hidden by an old draft video);
 - text duplicated or cut off.
 
-Fix real bugs **in the copy**, minimally, run the project's own checks (`npm run verify`, tests, typecheck) and record each fix for `COPY_LIST.md`. If the app has no way to show the wire traffic, add a small optional hook (a request log) rather than faking one.
+Fix real bugs **in the copy**, minimally, run the project's own checks (`npm run verify`, tests, typecheck) and record each fix for `COPY_LIST.md`. If the app has no way to show the wire traffic, add a small optional hook (a request log) rather than faking one. Make every run start from the same state: seed a throwaway data folder or fixture before recording and delete it afterwards (`lib/server.mjs` does this with a fresh `DATA_DIR`), never record against data the user cares about.
 **Done when** the whole story runs clean twice in a row and the project's checks pass.
 
 ### Phase D: Storyboard and narration
@@ -91,7 +91,8 @@ Fix real bugs **in the copy**, minimally, run the project's own checks (`npm run
 | close | 12 s | tagline, repo links, build credits, "X is simulated" footer |
 
 2. Write `video/narration.mjs`: `scenes = [{ id, title, segs: [{ id, text }] }]`. Every `seg` is one spoken line and one caption (`text` is shown verbatim). Rules: about 2.4 words per second; total spoken words 330-380; one idea per line; no more than about 12 words on any on-screen card; sentence case; no hype.
-3. Add pronunciation hints in the `say` table for the speech engine only (acronyms spelled out, "Alexa+" as "Alexa plus"); never change the caption text.
+3. Add pronunciation hints in the `say` table for the speech engine only; never change the caption text. True initialisms are spaced capitals ("C L I", "A P I"); words said as words are respelled ("JSON" as "jay-son", "OAuth" as "oh-auth"); symbols become words ("Alexa+" as "Alexa plus"). Do not speak hashes, file extensions or version numbers unless the number itself is the proof (for example a protocol version); rephrase instead. Use commas and dashes for pauses, never ellipses or capitals.
+4. A one-line command that triggers a feature is said verbatim and shown being typed: the command is the visible cause of the result.
 **Done when** the narration reads as a story a stranger understands and every proof-map row is spoken or shown.
 
 ### Phase E: Adapt the templates
@@ -104,7 +105,7 @@ Edit only what is project-specific:
 | `video/scenes/static.mjs` | terminal commands (`CMD`), `codeBlocks` (file + regex of the first line + line count + highlight regexes), hook/close page calls |
 | `video/proofs.mjs`, `video/proof-auth.mjs` | the real commands that prove your claims; they print status codes and error names only |
 | `video/pages/*.html` | text, colours, tiles, diagram boxes, table rows, links |
-| `video/lib/overlay.mjs` | `SIM_CSS` selectors for your app's layout (see Layout rules), the ticker's data source |
+| `video/lib/overlay.mjs` | `SIM_CSS` selectors for your app's layout (see Layout rules), the ticker's data source; the ticker's honesty label is the `ticker` argument in `scenes/sim.mjs` |
 | `video/final.mjs` | the `LIMIT` constant and scene order (order comes from `narration.mjs`) |
 | `video/thumbnail.mjs`, `video/docs.mjs` | titles and the `SHOT` table |
 | `video/audio-qa.mjs` | optional final audio loudness measurement |
@@ -112,7 +113,7 @@ Edit only what is project-specific:
 
 Do not edit `lib/recorder.mjs`, `lib/director.mjs`, `lib/tts.*` unless something is broken; read [references/pipeline.md](references/pipeline.md) first if you must.
 
-**Optional motion-renderer path:** use HyperFrames only for designed title cards, transitions and explanatory diagrams when the existing HTML cards are insufficient. It must never replace Playwright footage of the real app, terminal proof or source-code evidence. Keep it in a disposable sidecar workspace, pin its CLI version, use local assets, and export silent intermediate clips for the existing FFmpeg assembler. Do not add it to the user's app dependencies or make it a prerequisite. HyperFrames' local CLI requires system FFmpeg; the existing `ffmpeg-static` package may not satisfy that prerequisite. If the CLI doctor fails, skip this path rather than installing software or changing PATH without approval. Follow [the renderer evaluation and proof-of-concept gates](../../docs/HYPERFRAMES_EVALUATION.md). This path is optional and has not been validated on every platform.
+**Optional motion-renderer path:** use HyperFrames only for designed title cards, transitions and explanatory diagrams when the existing HTML cards are insufficient. It must never replace Playwright footage of the real app, terminal proof or source-code evidence. Keep it in a disposable sidecar workspace, pin its CLI version, use local assets, and export silent intermediate clips for the existing FFmpeg assembler. Do not add it to the user's app dependencies or make it a prerequisite. HyperFrames' local CLI requires system FFmpeg; the existing `ffmpeg-static` package may not satisfy that prerequisite. If the CLI doctor fails, skip this path rather than installing software or changing PATH without approval. Follow the renderer evaluation and proof-of-concept gates in `docs/HYPERFRAMES_EVALUATION.md` of the skill's repository (https://github.com/learnermaker/project-demo-video-skill). This path is optional and has not been validated on every platform.
 
 ### Phase F: Capture real proof output
 `node video/proofs.mjs` starts a fresh server, runs the real commands (official inspector or client CLI, auth checks, install/boot output) and saves what they printed to `video/out/proofs.json`. The terminal scenes **replay this captured output** in an HTML terminal at a readable size. Rules: show the real command text (shorten only the package path); truncate very long output visibly (a dim "... N lines ..." line) and put "Recorded run" in the chip; never print tokens; pretty-print JSON and say so if you do.
@@ -134,11 +135,13 @@ Important: if you change narration text or the voice, durations change, so **eve
 
 ### Phase I: QA (never skip, never trust the log)
 1. Extract frames at the end of each narration line from the final MP4: `ffmpeg -ss <markEnd-0.3> -i final.mp4 -frames:v 1 frame.png` (the timeline is in `video/out/timeline.json`). With `--karaoke`, also check that the highlighted word matches the voice. View them. Check legibility at 1080p, empty space, clipped text, caption position and size, sync (the caption's event is on screen), no secret, no vendor mention, honesty labels present.
-2. Run `node video/audio-qa.mjs <final-video.mp4>` to measure integrated loudness, true peak and loudness range with FFmpeg EBU R128. Review warnings and listen to the mix; the script measures only and does not normalize or guarantee perceptual quality. Keep `volumedetect` as a quick peak/mean diagnostic if useful.
+2. Run `node video/audio-qa.mjs <final-video.mp4>` to measure integrated loudness, true peak and loudness range with FFmpeg EBU R128. Review warnings and listen to the mix; the script measures only. `final.mjs` already normalizes the voice mix to about -16 LUFS and -1.5 dBTP, so warnings usually mean a voice file is clipped or nearly silent. Keep `volumedetect` as a quick peak/mean diagnostic if useful.
 3. Duration under the limit in both cuts; both files have a video and an audio stream.
 4. `grep -ril "<vendor words>" video/pages video/narration.mjs <output docs>` returns nothing except an allowed model id.
-5. Run the project's checks again (`npm run verify`; e2e if the UI changed).
-6. Fix and re-render until all pass.
+5. No leftovers from the reference project: `grep -rilE "THREAD|Alexa|Maya|Sam's|thread-core|dev-maya" video/ --include=*.mjs --include=*.html` returns nothing (unless your project really uses those words).
+6. `final.mjs` printed no caption reading-speed warning (over 20 characters per second); if it did, shorten the line or slow the voice.
+7. Run the project's checks again (`npm run verify`; e2e if the UI changed).
+8. Fix and re-render until all pass.
 
 ### Phase J: Deliverables
 Generate `narration.md` and `shotlist.md` with `node video/docs.mjs <outdir>` (real timestamps). Copy the MP4s, SRT, thumbnail (`node video/thumbnail.mjs <png>`), the QA frames, and the changed repo files (all differing files between the original and your copy, at their repo paths). Write `COPY_LIST.md` (bug fixes first, then new files, suggested commit messages, "run build and verify after copying"), `README-snippet.md` (run command, entry-point file:line, client file:line, skill file, video link placeholder) and `REPORT.md` (done, what the user must do, risks). Say plainly what you could not check (for example, you could not listen to the voice).
@@ -149,6 +152,8 @@ Generate `narration.md` and `shotlist.md` with `node video/docs.mjs <outdir>` (r
 - **No dead space.** If a screen is more than a quarter empty, enlarge, add a real element (ticker, second panel) or zoom. Re-check every screen at full size.
 - One palette: dark background `#0b0f14`, one accent colour, red/green only for status. Cards at most about 12 words, sentence case.
 - Hold each important frame at least 2 seconds. Zoom into the region that matters instead of showing 10 px text.
+- Camera: zoom once per beat to a stable region (about 1.5-2x), hold steady through the action, then pull back; never follow the cursor. Aim the cursor only after the camera has settled.
+- Long waits (a build, an AI call): never fake a fast result. Cut the wait out between segments, or, if you speed it up, show a chip that says so (for example "sped up 4x").
 - Drawers/overlays that open on top of the UI start below the part of the UI you need visible.
 - Chips label scenes ("Recorded run", "AWS CDK stack: synthesized, not deployed"); the footer of the closing card states what is simulated.
 - Thumbnail: render with `page.setContent` and a base64 data-URL image (`file://` images are blocked from `about:blank`); use a frame without captions.

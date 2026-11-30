@@ -50,6 +50,16 @@ for (const f of files(root)) {
   if (/\.(mp4|mp3|wav|png|jpg)$/i.test(f)) continue;
   const text = readFileSync(f, "utf8");
   for (const re of secret) if (re.test(text)) bad(`${rel}: looks like a secret (${re})`);
+  if (rel.endsWith(".json") && rel.startsWith("skills/")) {
+    try { JSON.parse(text); } catch (e) { bad(`${rel}: ${e.message}`); }
+  }
+  // relative Markdown links inside a skill must resolve, because the skill folder is installed on its own
+  if (rel.endsWith(".md") && rel.startsWith("skills/")) {
+    for (const [, target] of text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+      if (/^[a-z]+:/i.test(target)) continue;
+      if (!existsSync(join(f, "..", target))) bad(`${rel}: broken link ${target}`);
+    }
+  }
   if (rel.endsWith(".mjs") && rel.startsWith("skills/")) {
     const r = spawnSync(process.execPath, ["--check", f], { encoding: "utf8" });
     if (r.status !== 0) bad(`${rel}: ${r.stderr.split("\n").find((l) => l.includes("Error")) ?? "syntax error"}`);

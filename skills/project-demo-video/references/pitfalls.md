@@ -20,3 +20,6 @@ Symptoms seen in real builds. Look here first when something on the video is wro
 | Long command "moved to background" | normal; poll its log with an `until` loop instead of sleeping |
 | Frame count tiny for static scenes | expected; frames are only produced when the screen changes |
 | Narration changed but video looks out of sync | scenes were not re-recorded; re-run without `--reuse-tts` and without `--scenes` |
+| `audio-qa.mjs` warns: about -20 LUFS, true peak above 0 dBTP | old templates used only a limiter; current `final.mjs` levels to about -16 LUFS. Re-run `--assemble-only`; if it still warns, a voice file is clipped or nearly silent |
+| "ALEXA+" or "Maya" appears in your video | reference-project text left in a template; run the leftovers grep in Phase I and edit `ticker`, pages, `docs.mjs`, `thumbnail.mjs` |
+| Caption reading-speed warning | line too long for its spoken time; shorten the text or lower `--rate` |

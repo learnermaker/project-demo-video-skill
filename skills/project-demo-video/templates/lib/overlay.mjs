@@ -1,9 +1,9 @@
 // Page-side helpers for the recorded simulator: 1080p layout, a visible cursor with click highlight,
 // a step label, and a smooth "camera" (CSS zoom, so text stays crisp) for the regions that matter.
 // All of this is injected by the recorder; nothing here changes the simulator's own source.
+// SIM_CSS is the only app-specific part: rewrite it for your app's layout. The overlay's own styles live in
+// installOverlay, so editing SIM_CSS can never remove the cursor, ticker, label or camera setup.
 export const SIM_CSS = `
-html{overflow:hidden;background:#0b0f14}
-body{width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;position:relative}
 .sim{min-height:0;height:1080px}
 .bar{height:58px;padding:0 24px;gap:.9rem}
 .bar .label{font-size:1.3rem}
@@ -29,6 +29,15 @@ body{width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;position:re
 .wire-detail{font-size:1.08rem;padding:.7rem 1rem}
 .wire-detail pre{max-height:none}
 html.dim .transcript,html.dim .phone,html.dim .say,html.dim .bar,html.dim .device-title{opacity:.07;transition:opacity .5s}
+`;
+
+/** Runs in the page once, after the CSS is added: page.evaluate(installOverlay, { ticker: "SIMULATED X · REAL Y" }).
+ *  `ticker` is the honesty label at the left of the last-request strip; say what is real and what is simulated. */
+export function installOverlay({ ticker = "" } = {}) {
+  const style = document.createElement("style");
+  style.textContent = `
+html{overflow:hidden;background:#0b0f14}
+body{width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;position:relative}
 html.dim #__ticker{opacity:0}
 #__ticker{position:fixed;left:70px;right:70px;bottom:146px;height:54px;z-index:99990;display:flex;align-items:center;gap:22px;padding:0 20px;border:1.5px solid #2a3a4a;border-radius:10px;background:#0f1620;font:500 20px "Cascadia Mono",Consolas,monospace;color:#9aa7b4;transition:opacity .4s;white-space:nowrap;overflow:hidden}
 #__ticker b{color:#37cdbe;font:700 17px 'Segoe UI',system-ui,sans-serif;letter-spacing:.06em}
@@ -40,10 +49,9 @@ html.dim #__ticker{opacity:0}
 .__ring{position:fixed;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:4px solid #37cdbe;z-index:99998;pointer-events:none;animation:__ring .6s ease-out forwards}
 @keyframes __ring{to{transform:scale(3.6);opacity:0}}
 #__label{position:fixed;left:70px;top:66px;z-index:99990;font:600 22px 'Segoe UI',system-ui,sans-serif;color:#04201d;background:#37cdbe;padding:4px 14px;border-radius:999px;opacity:0;transition:opacity .4s}
+#__ticker:empty{display:none}
 `;
-
-/** Runs in the page once, after the CSS is added. */
-export function installOverlay() {
+  document.head.appendChild(style);
   const cur = document.createElement("div");
   cur.id = "__cursor";
   cur.style.transform = "translate(1200px, 760px)";
@@ -56,7 +64,7 @@ export function installOverlay() {
   const poll = async () => {
     try {
       const w = await (await fetch("/api/wire")).json(), e = w[w.length - 1];
-      if (e) tick.innerHTML = `<b>SIMULATED ALEXA+ · REAL MCP SERVER</b><span class="sep">|</span>last call <span class="v">${esc(e.request)} · ${esc(e.rpc)}${e.tool ? " · " + esc(e.tool) : ""}</span><span class="sep">|</span><span class="v">${e.status} · ${e.ms} ms</span><span class="sep">|</span>as <span class="v">${esc(e.as)} (${esc(e.via)})</span>`;
+      if (e) tick.innerHTML = `${ticker ? `<b>${esc(ticker)}</b><span class="sep">|</span>` : ""}last call <span class="v">${esc(e.request)} · ${esc(e.rpc)}${e.tool ? " · " + esc(e.tool) : ""}</span><span class="sep">|</span><span class="v">${e.status} · ${e.ms} ms</span><span class="sep">|</span>as <span class="v">${esc(e.as)} (${esc(e.via)})</span>`;
     } catch { /* server busy */ }
   };
   poll(); setInterval(poll, 500);
@@ -78,7 +86,8 @@ export function installOverlay() {
     const x = (r.left - c.tx) / c.s + crop[0] * r.width / c.s, y = (r.top - c.ty) / c.s + crop[1] * r.height / c.s;
     const w = (crop[2] - crop[0]) * r.width / c.s, h = (crop[3] - crop[1]) * r.height / c.s;
     const pad = o.pad ?? 30, usableH = o.usableH ?? 960;
-    const s = Math.min(o.maxZoom ?? 2.4, 1920 / (w + 2 * pad), usableH / (h + 2 * pad));
+    // past about 2x the viewer loses context; zoom once per beat and hold
+    const s = Math.min(o.maxZoom ?? 2.0, 1920 / (w + 2 * pad), usableH / (h + 2 * pad));
     const tx = -x * s + (1920 - w * s) / 2, ty = -y * s + (usableH - h * s) / 2;
     window.__cam = { s, tx, ty };
     document.documentElement.classList.toggle("dim", Boolean(o.dim));

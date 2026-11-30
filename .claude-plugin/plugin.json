@@ -6,5 +6,5 @@
   "homepage": "https://github.com/learnermaker/project-demo-video-skill",
   "repository": "https://github.com/learnermaker/project-demo-video-skill",
   "license": "MIT",
-  "keywords": ["demo-video", "hackathon", "playwright", "ffmpeg", "captions", "text-to-speech", "elevenlabs", "agent-skill", "video-generation"]
+  "keywords": ["demo-video", "hackathon", "playwright", "ffmpeg", "captions", "text-to-speech", "elevenlabs", "piper", "kokoro", "karaoke-captions", "screencast", "agent-skill", "video-generation"]
 }

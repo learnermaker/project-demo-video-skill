@@ -10,7 +10,7 @@ export async function recordSim({ browser, base, durations, texts, outDir, workD
   await page.goto(`${base}/`);
   await page.waitForFunction(() => /— Maya/.test(document.querySelector(".echo .device-title")?.textContent ?? "") && /— Sam/.test(document.querySelector(".phone .device-title")?.textContent ?? ""), null, { timeout: 20000 });
   await page.addStyleTag({ content: SIM_CSS });
-  await page.evaluate(installOverlay);
+  await page.evaluate(installOverlay, { ticker: "SIMULATED ALEXA+ · REAL MCP SERVER" });
   await page.waitForTimeout(600);
 
   const rec = await startRecorder(page);

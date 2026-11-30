@@ -4,7 +4,7 @@ This document describes the first additive production-quality upgrade. The exist
 
 ## 1. Audio quality gate
 
-The template `audio-qa.mjs` measures the final audio stream with FFmpeg's EBU R128 `loudnorm` filter in measurement mode. It does not modify the source file.
+The template `audio-qa.mjs` measures the final audio stream with FFmpeg's EBU R128 `loudnorm` filter in measurement mode. It does not modify the source file. Since the 1.1.0 templates, `final.mjs` already levels the voice mix to about -16 LUFS and -1.5 dBTP, so this script is the independent check.
 
 Run it from the copied project, where `ffmpeg-static` is already available:
 
@@ -20,7 +20,7 @@ A non-zero exit code means the report contains a warning or the measurement coul
 
 The existing pipeline remains compatible with its current narration timing. Character-weighted caption timing is approximate and must not be described as word-level synchronization.
 
-For higher-precision captions, an agent may optionally use a local forced-alignment tool such as [WhisperX](https://github.com/m-bain/whisperX) after the final narration audio is generated. Keep the spoken audio and original narration text as the source of truth; review recognized words, punctuation, acronyms and product names before replacing caption cues. Do not make WhisperX a mandatory dependency: it has additional Python/model requirements and may require GPU/CPU resources.
+For higher-precision captions, an agent may optionally use a local forced-alignment tool such as [WhisperX](https://github.com/m-bain/whisperX) after the final narration audio is generated. `templates/align-words.mjs` converts its output to `words.json`, which `final.mjs` uses automatically (see `skills/project-demo-video/references/captions.md`). Keep the spoken audio and original narration text as the source of truth; review recognized words, punctuation, acronyms and product names before replacing caption cues. Do not make WhisperX a mandatory dependency: it has additional Python/model requirements and may require GPU/CPU resources.
 
 Never silently alter the narration or caption wording to match a transcription error. If alignment is unavailable, retain the current sentence/clause cues and disclose that their timing is estimated.
 

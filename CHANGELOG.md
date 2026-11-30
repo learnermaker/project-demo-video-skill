@@ -5,6 +5,11 @@
 - Voices on every OS: `--tts windows|say|espeak|piper|command` (default follows the OS, no download). Non-Windows engines are trimmed, paced with `--rate` and converted to 48 kHz WAV through ffmpeg-static. Kokoro and edge-tts work through `--tts command`.
 - Word-timed captions: optional `--karaoke` highlight; `align-words.mjs` turns WhisperX output into `words.json`, used automatically when present; estimated timing stays the fallback.
 - Larger overlay cursor (about twice real size) with a click tap.
+- Voice mix is levelled to about -16 LUFS with a measured gain and a peak limiter (true peak about -1.5 dBTP), re-measured up to three times. The old limiter-only mix measured about -20 LUFS with true peaks above 0 dBTP; tested at -16.5 LUFS / -1.5 dBTP with two voices. The voiced cut no longer re-encodes the audio a second time.
+- Captions warn when a cue reads faster than 20 characters per second; the caption font follows the OS.
+- Overlay: its own styles (cursor, ticker, label, camera origin) now live in `installOverlay`, so rewriting the app-specific `SIM_CSS` can no longer break them (found by a real Chromium recording); the ticker's honesty label is an argument (no reference-project text in `lib/`); the ticker hides until a request arrives; default camera zoom capped at 2x.
+- Guidance from popular projects: pronunciation rules, verbatim commands as visible causes, fixture seeding, steady camera, labelled speed-ups, a leftovers grep in QA, Playwright screencast note.
+- Validator checks relative Markdown links and JSON files inside the skill.
 - Progressive disclosure: pipeline, pitfalls, ElevenLabs and the reference run moved from `SKILL.md` to `references/`; new `voices.md` and `captions.md`; broader trigger description; `evals/evals.json`.
 - Document the HyperFrames evaluation, isolated-renderer architecture and proof-of-concept acceptance gates; no renderer dependency added.
 

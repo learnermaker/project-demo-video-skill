@@ -20,7 +20,7 @@ Works with **Claude Code, Codex CLI, Cursor, Gemini CLI, GitHub Copilot, Windsur
 4. Write a narration script and a storyboard that fit the time limit.
 5. Capture real proof output (official client or CLI, auth checks, boot output).
 6. Record every scene at 1920x1080 / 30 fps, with a visible cursor, zooms and a live "last request" strip.
-7. Make speech (Windows built-in voice by default; **ElevenLabs is optional**) and burn in captions.
+7. Make speech (the OS built-in voice by default on Windows, macOS or Linux; local Piper/Kokoro or **ElevenLabs optional**), normalize loudness and burn in captions (optionally word-by-word).
 8. Deliver two cuts (with voice, and captions-only), `.srt`, thumbnail, shot list, QA frames and a report.
 9. Optionally measure integrated loudness, true peak and loudness range with the local EBU R128 audio QA script.
 
@@ -55,7 +55,7 @@ Ask your agent, in plain words:
 
 > Make a demo video (under 3 minutes) of this project for our hackathon submission. Use the project-demo-video skill. Work in a copy, don't change the repo.
 
-Optional extras you can ask for: *"use ElevenLabs voice <id>"*, *"captions only"*, *"also give me a thumbnail"*.
+Optional extras you can ask for: *"use ElevenLabs voice <id>"*, *"use a local Piper voice"*, *"word-by-word captions"*, *"captions only"*, *"also give me a thumbnail"*.
 
 ## Requirements
 
@@ -79,6 +79,7 @@ skills/project-demo-video/
     pages/                 title, terminal, code tour, architecture and closing cards
     scenes/                scene recorders (app, terminal, code, diagrams)
     proofs.mjs, proof-auth.mjs   capture real command output
+    align-words.mjs        optional: forced-alignment output to word-timed captions
     docs.mjs, thumbnail.mjs      narration.md, shotlist.md, thumbnail
     elevenlabs/            optional human-voice renderer
 scripts/validate.mjs       checks the skill and manifests (also runs in CI)
@@ -98,7 +99,7 @@ See [Production quality workflow](docs/PRODUCTION_QUALITY.md) for the audio QA g
 
 ## Contributing
 
-Issues and pull requests are welcome, especially macOS/Linux speech adapters and new scene templates. See [CONTRIBUTING.md](CONTRIBUTING.md). Run `node scripts/validate.mjs` before you open a PR.
+Issues and pull requests are welcome, especially reports from macOS/Linux voice engines and new scene templates. See [CONTRIBUTING.md](CONTRIBUTING.md). Run `node scripts/validate.mjs` before you open a PR.
 
 ## License
 

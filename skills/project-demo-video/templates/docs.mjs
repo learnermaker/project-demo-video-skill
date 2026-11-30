@@ -26,7 +26,7 @@ const SHOT = {
 const narration = [
   "# Narration script",
   "",
-  `Total runtime ${t(total)}. Times are where each line starts in the final video. The captions (thread-final.srt) match this text exactly.`,
+  `Total runtime ${t(total)}. Times are where each line starts in the final video. The captions (the .srt next to the video) match this text exactly.`,
   "",
   "To use your own voice, record each line and drop it in at its timestamp (or replace the audio track with one read straight through at the same pace). The captions-only cut needs no voice.",
   "",

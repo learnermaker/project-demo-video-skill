@@ -107,6 +107,8 @@ for (const t of timeline) for (const k of t.marks) {
 }
 // close tiny gaps so a cue stays up until the next one starts within the same line of speech
 for (let j = 0; j + 1 < cues.length; j++) if (cues[j + 1].start - cues[j].end < 0.25) cues[j].end = cues[j + 1].start;
+// reading speed: subtitle guidelines cap adult reading at about 20 characters per second
+for (const c of cues) { const cps = c.text.length / (c.end - c.start); if (cps > 20) console.warn(`captions: "${c.text.slice(0, 40)}..." reads at ${cps.toFixed(0)} chars/s (over 20); shorten the line or slow the voice`); }
 const stamp = (sec) => {
   const ms = Math.round(sec * 1000);
   const p = (n, w = 2) => String(n).padStart(w, "0");
@@ -130,7 +132,7 @@ const primary = karaoke ? "&H00BECD37" : "&H00FFFFFF";
 const ass = [
   "[Script Info]", "ScriptType: v4.00+", "PlayResX: 1920", "PlayResY: 1080", "WrapStyle: 2", "",
   "[V4+ Styles]", "Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding",
-  `Style: Default,Segoe UI Semibold,36,${primary},&H00FFFFFF,&HB0101010,&HB0101010,0,0,0,0,100,100,0,0,3,10,0,2,120,120,38,1`, "",
+  `Style: Default,${({ win32: "Segoe UI Semibold", darwin: "Helvetica Neue" })[process.platform] ?? "DejaVu Sans"},36,${primary},&H00FFFFFF,&HB0101010,&HB0101010,0,0,0,0,100,100,0,0,3,10,0,2,120,120,38,1`, "",
   "[Events]", "Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text",
   ...cues.map((c) => `Dialogue: 0,${assTime(c.start)},${assTime(c.end)},Default,,0,0,0,,${assText(c)}`),
 ];
@@ -145,12 +147,23 @@ run(["-y", "-f", "concat", "-safe", "0", "-i", `${outDir}scenes.txt`, "-c", "cop
 const wavs = timeline.flatMap((t) => t.marks);
 const inputs = wavs.flatMap((k) => ["-i", `${ttsDir}${k.id}.wav`]);
 const filters = wavs.map((k, i) => `[${i}:a]aresample=48000,adelay=${Math.round(k.gStart * 1000)}|${Math.round(k.gStart * 1000)}[a${i}]`);
-const filter = `${filters.join(";")};${wavs.map((_, i) => `[a${i}]`).join("")}amix=inputs=${wavs.length}:normalize=0,alimiter=limit=0.9,apad=whole_dur=${total.toFixed(3)}[aout]`;
-run(["-y", ...inputs, "-filter_complex", filter, "-map", "[aout]", "-t", total.toFixed(3), "-c:a", "aac", "-b:a", "192k", `${outDir}_voice.m4a`], "voice mix");
+const filter = `${filters.join(";")};${wavs.map((_, i) => `[a${i}]`).join("")}amix=inputs=${wavs.length}:normalize=0,apad=whole_dur=${total.toFixed(3)}[aout]`;
+run(["-y", ...inputs, "-filter_complex", filter, "-map", "[aout]", "-t", total.toFixed(3), "-c:a", "pcm_s16le", `${outDir}_mix.wav`], "voice mix");
+// loudness: gain toward -16 LUFS (EBU R128) with a peak limiter (true peak about -1.5 dBTP after AAC), re-measured
+// because the limiter eats some of the gain. A limiter alone left TTS near -20 LUFS with true peaks above 0 dBTP;
+// one-pass loudnorm undershot by about 2 LU on speech with pauses.
+const lufs = (f) => Number(JSON.parse(/\{\s*"input_i"[\s\S]*?\}/.exec(spawnSync(ffmpegPath, ["-hide_banner", "-nostats", "-i", f, "-af", "loudnorm=print_format=json", "-f", "null", "-"], { encoding: "utf8" }).stderr ?? "")?.[0] ?? "{}").input_i);
+const mix = `${outDir}_mix.wav`, leveled = `${outDir}_leveled.wav`;
+let gain = 0, loud = lufs(mix);
+const level = () => run(["-y", "-i", mix, "-af", `volume=${gain.toFixed(2)}dB,alimiter=limit=0.8:level=false`, "-c:a", "pcm_s16le", leveled], "loudness");
+for (let pass = 0; pass < 3 && Number.isFinite(loud) && Math.abs(-16 - loud) > 0.5; pass++) { gain = Math.min(20, gain + (-16 - loud)); level(); loud = lufs(leveled); }
+if (gain === 0) level(); // already on target, or silent: copy through the limiter unchanged in level
+console.log(`voice loudness ${Number.isFinite(loud) ? loud.toFixed(1) : "n/a"} LUFS after ${gain.toFixed(1)} dB gain`);
+run(["-y", "-i", leveled, "-c:a", "aac", "-b:a", "192k", `${outDir}_voice.m4a`], "voice encode");
 
 const assEsc = `${outDir}captions.ass`.replace(/\\/g, "/").replace(/:/g, "\\:");
 const vf = `ass='${assEsc}'`;
 const enc = ["-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart"];
-run(["-y", "-i", `${outDir}_all.mp4`, "-i", `${outDir}_voice.m4a`, "-vf", vf, ...enc, "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "192k", "-shortest", `${finalDir}${single ? NAME : NAME + "-voiced"}.mp4`], "voiced cut");
+run(["-y", "-i", `${outDir}_all.mp4`, "-i", `${outDir}_voice.m4a`, "-vf", vf, ...enc, "-map", "0:v:0", "-map", "1:a:0", "-c:a", "copy", "-shortest", `${finalDir}${single ? NAME : NAME + "-voiced"}.mp4`], "voiced cut");
 if (!single) run(["-y", "-i", `${outDir}_all.mp4`, "-f", "lavfi", "-t", total.toFixed(3), "-i", "anullsrc=r=48000:cl=stereo", "-vf", vf, ...enc, "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "64k", "-shortest", `${finalDir}${NAME}-captions-only.mp4`], "captions-only cut");
 console.log(`done: ${finalDir}${single ? NAME + ".mp4" : NAME + "-voiced.mp4 and " + NAME + "-captions-only.mp4"} (${total.toFixed(1)} s)`);
