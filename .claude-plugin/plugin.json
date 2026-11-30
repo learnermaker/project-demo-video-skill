@@ -1,10 +1,10 @@
 {
   "name": "project-demo-video",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Agent Skill that produces narrated, captioned software demo videos with real app evidence, creative direction and optional audio quality measurement. Playwright and FFmpeg local-first; ElevenLabs optional.",
   "author": { "name": "learnermaker", "url": "https://github.com/learnermaker" },
   "homepage": "https://github.com/learnermaker/project-demo-video-skill",
   "repository": "https://github.com/learnermaker/project-demo-video-skill",
   "license": "MIT",
-  "keywords": ["demo-video", "hackathon", "playwright", "ffmpeg", "captions", "text-to-speech", "elevenlabs", "piper", "kokoro", "karaoke-captions", "screencast", "agent-skill", "video-generation"]
+  "keywords": ["demo-video", "hackathon", "playwright", "ffmpeg", "captions", "text-to-speech", "elevenlabs", "piper", "kokoro", "karaoke-captions", "storytelling", "veo", "screencast", "agent-skill", "video-generation"]
 }

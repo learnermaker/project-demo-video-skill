@@ -1,6 +1,13 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.2.0 (unreleased)
+
+- Storytelling: new Phase B2 with a story brief (`templates/story/brief.md`): protagonist, stakes, the product as guide, journey beats tied to the proof map, five acts, and tests (stranger retell, feature-tour smell, mute test). `references/storytelling.md`.
+- Virtual brainstorming panels (P1 story concept, P2 hook and story shots, P3 close, P4 rescue) and review gates G1-G4 with fixed reviewer forms and a two-round limit. `references/panels.md`.
+- Optional Veo story shots from the Gemini app: `kind: "veo"` scenes, `veo-prompts.mjs` writes `video/veo/PROMPTS.md`, `scenes/veo.mjs` ingests clips (1080p, 30 fps, audio dropped, fitted to narration), covers the bottom-right watermark with an opaque "Dramatization · AI-generated" chip, keeps captions clear of it, saves corner crops for checking, and builds with placeholder cards (marked NOT DELIVERABLE) until clips arrive. `references/veo.md`.
+- `contact-sheet.mjs`: labelled frame grid for the review gates, including start/middle/end of every Veo scene.
+
+## 1.1.0
 
 - Voices on every OS: `--tts windows|say|espeak|piper|command` (default follows the OS, no download). Non-Windows engines are trimmed, paced with `--rate` and converted to 48 kHz WAV through ffmpeg-static. Kokoro and edge-tts work through `--tts command`.
 - Word-timed captions: optional `--karaoke` highlight; `align-words.mjs` turns WhisperX output into `words.json`, used automatically when present; estimated timing stays the fallback.

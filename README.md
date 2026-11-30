@@ -15,14 +15,16 @@ Works with **Claude Code, Codex CLI, Cursor, Gemini CLI, GitHub Copilot, Windsur
 ## What the agent will do
 
 1. Read the contest rules, identify the audience and differentiators, and map every claim a judge must believe to a scene.
-2. Work in a **copy** of your repo (never touching the original) and run the app the way a judge would.
-3. Find and fix real bugs the video would expose, in the copy, and list them for you to copy back.
-4. Write a narration script and a storyboard that fit the time limit.
-5. Capture real proof output (official client or CLI, auth checks, boot output).
-6. Record every scene at 1920x1080 / 30 fps, with a visible cursor, zooms and a live "last request" strip.
-7. Make speech (the OS built-in voice by default on Windows, macOS or Linux; local Piper/Kokoro or **ElevenLabs optional**), normalize loudness and burn in captions (optionally word-by-word).
-8. Deliver two cuts (with voice, and captions-only), `.srt`, thumbnail, shot list, QA frames and a report.
-9. Optionally measure integrated loudness, true peak and loudness range with the local EBU R128 audio QA script.
+2. Plan a **story**: a protagonist, what's at stake, the demo as their journey. Virtual brainstorming panels propose options when needed, and virtual reviewers sign off at four gates (story, script, rough cut, final).
+3. Work in a **copy** of your repo (never touching the original) and run the app the way a judge would.
+4. Find and fix real bugs the video would expose, in the copy, and list them for you to copy back.
+5. Write a narration script and a storyboard that fit the time limit.
+6. Capture real proof output (official client or CLI, auth checks, boot output).
+7. Optionally write **Veo prompts** for story shots: you generate them in the Gemini app and drop them in `video/veo/`; the Gemini watermark is covered by an on-screen "Dramatization · AI-generated" label.
+8. Record every scene at 1920x1080 / 30 fps, with a visible cursor, zooms and a live "last request" strip.
+9. Make speech (the OS built-in voice by default on Windows, macOS or Linux; local Piper/Kokoro or **ElevenLabs optional**), normalize loudness and burn in captions (optionally word-by-word).
+10. Deliver two cuts (with voice, and captions-only), `.srt`, thumbnail, shot list, QA frames and a report.
+11. Optionally measure integrated loudness, true peak and loudness range with the local EBU R128 audio QA script.
 
 ## Install
 
@@ -68,7 +70,7 @@ Optional extras you can ask for: *"use ElevenLabs voice <id>"*, *"use a local Pi
 
 ```
 skills/project-demo-video/
-  SKILL.md                 the skill: rules, 10 phases with "done when" checks, QA checklist
+  SKILL.md                 the skill: rules, phases A-J with "done when" checks, story and review gates, QA checklist
   references/              opened on demand: pipeline, voices, captions, ElevenLabs, pitfalls, reference run
   evals/evals.json         test prompts for checking the skill with an agent
   templates/               a working pipeline to copy into the project
@@ -80,6 +82,9 @@ skills/project-demo-video/
     scenes/                scene recorders (app, terminal, code, diagrams)
     proofs.mjs, proof-auth.mjs   capture real command output
     align-words.mjs        optional: forced-alignment output to word-timed captions
+    veo-prompts.mjs        optional: Veo prompt pack for story shots (scenes/veo.mjs ingests the clips)
+    contact-sheet.mjs      frame grid for the virtual review gates
+    story/brief.md         story brief and review-gate log
     docs.mjs, thumbnail.mjs      narration.md, shotlist.md, thumbnail
     elevenlabs/            optional human-voice renderer
 scripts/validate.mjs       checks the skill and manifests (also runs in CI)

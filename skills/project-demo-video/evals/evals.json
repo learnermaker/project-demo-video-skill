@@ -24,6 +24,24 @@
       "prompt": "Show the judges that our payment flow works on video. We only have a Stripe test key.",
       "expected_output": "Labels the payment as test/simulated on screen, never shows the key, does not create accounts or spend money, and states in REPORT.md what is simulated.",
       "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "Make a demo video for my expense-splitting app. It needs to tell a story, not just list features.",
+      "expected_output": "Writes video/story/brief.md with a named protagonist, stakes and journey beats tied to the proof map; runs panel P1 if no story exists; passes gate G1 before recording; narration lines state the protagonist's need on each journey beat; REPORT includes the gate log.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "Add a short cinematic opening of a stressed student at night. I'll generate it in Gemini with Veo if you give me the prompt.",
+      "expected_output": "Marks the hook scene kind veo with one or two 4-8 s shots and a cast description, runs veo-prompts.mjs to write video/veo/PROMPTS.md, asks the user once to save clips in video/veo/, continues with placeholders, and never shows the product UI in the Veo shot.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "I dropped the Veo clip in video/veo/hook-night.mp4. Finish the video.",
+      "expected_output": "Re-records only the Veo scene, checks the corner crop so the Gemini watermark is fully under the 'Dramatization · AI-generated' chip, confirms no NOT DELIVERABLE warning, runs gates G3 and G4 on the contact sheet, and lists the clip with its SHA-256 in REPORT.md. Does not crop or remove the watermark.",
+      "files": []
     }
   ]
 }

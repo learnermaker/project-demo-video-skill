@@ -52,6 +52,19 @@ export const scenes = [
   ] },
 ];
 
+// Optional Veo story shots (see references/veo.md). A scene becomes Veo footage with kind "veo" and shots, e.g.
+//   { id: "hook", title: "Hook", kind: "veo",
+//     shots: [{ id: "hook-rain", seconds: 8, cast: ["maya"], prompt: "Medium shot. She stands at a rain-streaked kitchen window at dawn, phone in hand, and lets out a slow breath. Slow push-in." }],
+//     segs: [{ id: "hook1", text: "..." }] }
+// `veo.cast` holds one fixed description per person, pasted unchanged into every prompt so people stay consistent.
+// Veo footage shows the story world only, never the product, its UI or its results.
+export const veo = {
+  style: "Natural light, shallow depth of field, muted teal and warm amber palette, 35mm lens, calm documentary realism.",
+  cast: {
+    maya: "Maya, a woman in her late thirties with shoulder-length dark curly hair, wearing a mustard cardigan over a grey t-shirt",
+  },
+};
+
 // Speech-engine pronunciation hints (caption text is never altered).
 const say = [
   [/Alexa\+/g, "Alexa plus"], [/\bMCP\b/g, "M C P"], [/\bnpm\b/g, "N P M"], [/\bOAuth\b/g, "Oh Auth"],

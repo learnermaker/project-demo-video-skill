@@ -14,6 +14,7 @@ import { scenes } from "./narration.mjs";
 import { synthAll } from "./lib/tts.mjs";
 import { startServer } from "./lib/server.mjs";
 import { recorders } from "./scenes/index.mjs";
+import { recordVeo, chipRect } from "./scenes/veo.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
 const flag = (n) => process.argv.includes(`--${n}`);
@@ -46,7 +47,10 @@ const browser = assembleOnly ? undefined : await chromium.launch();
 const server = !assembleOnly && only.includes("sim") ? await startServer({ port: 8787, dataDir: ".data-video-final" }) : undefined;
 try {
   for (const id of assembleOnly ? [] : only) {
-    const stats = await recorders[id]({ browser, base: server?.base, durations, texts, outDir, workDir: `${outDir}frames-${id}/` });
+    const scene = scenes.find((s) => s.id === id);
+    const record = scene?.kind === "veo" ? recordVeo : recorders[id]; // Veo story footage from video/veo/, or a recorded scene
+    if (!record) throw new Error(`no recorder for scene "${id}" (scenes/index.mjs) and it is not kind "veo"`);
+    const stats = await record({ browser, base: server?.base, durations, texts, outDir, workDir: `${outDir}frames-${id}/`, scene });
     console.log(`scene ${id}: ${stats.seconds.toFixed(1)} s, ${stats.frames} frames`);
   }
 } finally {
@@ -63,13 +67,17 @@ let offset = 0;
 const timeline = [];
 for (const s of scenes) {
   const m = JSON.parse(readFileSync(`${outDir}${s.id}.marks.json`, "utf8"));
-  timeline.push({ scene: s.id, title: s.title, start: offset, seconds: m.seconds, marks: m.marks.map((k) => ({ ...k, gStart: offset + k.start, gEnd: offset + k.end })) });
+  timeline.push({ scene: s.id, title: s.title, kind: s.kind ?? "recorded", start: offset, seconds: m.seconds, marks: m.marks.map((k) => ({ ...k, gStart: offset + k.start, gEnd: offset + k.end })) });
   offset += m.seconds;
 }
 const total = offset;
 console.log(`total runtime ${total.toFixed(1)} s`);
 if (total >= LIMIT) throw new Error(`video is ${total.toFixed(1)} s; the limit is ${LIMIT} s`);
 writeFileSync(`${outDir}${single ? "timeline-" + NAME : "timeline"}.json`, JSON.stringify({ total, timeline }, null, 2));
+// Veo story shots still missing: the video builds with placeholder cards, but it is not deliverable
+const veoManifest = existsSync(`${outDir}veo-manifest.json`) ? JSON.parse(readFileSync(`${outDir}veo-manifest.json`, "utf8")) : {};
+const pending = scenes.filter((s) => s.kind === "veo").flatMap((s) => (veoManifest[s.id]?.shots ?? []).filter((x) => x.placeholder).map((x) => x.id));
+if (pending.length) console.warn(`\n*** NOT DELIVERABLE: Veo shot(s) still pending: ${pending.join(", ")}. See video/veo/PROMPTS.md. ***\n`);
 
 // captions: the narration text itself, split at sentence/clause breaks.
 // Word timing comes from <tts-dir>/words.json when present (forced alignment, see align-words.mjs);
@@ -102,7 +110,9 @@ for (const t of timeline) for (const k of t.marks) {
       if (al?.length === nWords) { const x = al[i++]; return { w, s: k.gStart + x.start, e: k.gStart + x.end }; }
       const s = at; at += (w.length + 1) * per; return { w, s, e: at };
     });
-    cues.push({ start: words[0].s, end: words.at(-1).e, text: p.join(" "), words });
+    // over Veo footage the caption stays left of the disclosure chip that covers the watermark
+    const chip = t.kind === "veo" ? (veoManifest[t.scene]?.chip ?? chipRect()) : null;
+    cues.push({ start: words[0].s, end: words.at(-1).e, text: p.join(" "), words, marginR: chip ? 1920 - chip.x + 24 : 0 });
   }
 }
 // close tiny gaps so a cue stays up until the next one starts within the same line of speech
@@ -134,7 +144,7 @@ const ass = [
   "[V4+ Styles]", "Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding",
   `Style: Default,${({ win32: "Segoe UI Semibold", darwin: "Helvetica Neue" })[process.platform] ?? "DejaVu Sans"},36,${primary},&H00FFFFFF,&HB0101010,&HB0101010,0,0,0,0,100,100,0,0,3,10,0,2,120,120,38,1`, "",
   "[Events]", "Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text",
-  ...cues.map((c) => `Dialogue: 0,${assTime(c.start)},${assTime(c.end)},Default,,0,0,0,,${assText(c)}`),
+  ...cues.map((c) => `Dialogue: 0,${assTime(c.start)},${assTime(c.end)},Default,,0,${c.marginR},0,,${assText(c)}`),
 ];
 writeFileSync(`${outDir}captions.ass`, ass.join("\n") + "\n");
 

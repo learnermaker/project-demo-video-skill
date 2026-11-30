@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { scenes } from "../narration.mjs";
 import { startServer } from "../lib/server.mjs";
 import { recorders } from "./index.mjs";
+import { recordVeo } from "./veo.mjs";
 
 const [, , ids = "sim", durFile = "video/out/tts/durations.json"] = process.argv;
 const outDir = fileURLToPath(new URL("../out/", import.meta.url));
@@ -16,7 +17,9 @@ const server = wanted.includes("sim") ? await startServer({ port: 8787, dataDir:
 const browser = await chromium.launch();
 try {
   for (const id of wanted) {
-    const stats = await recorders[id]({ browser, base: server?.base, durations, texts, outDir, workDir: `${outDir}frames-${id}/` });
+    const scene = scenes.find((s) => s.id === id);
+    const record = scene?.kind === "veo" ? recordVeo : recorders[id];
+    const stats = await record({ browser, base: server?.base, durations, texts, outDir, workDir: `${outDir}frames-${id}/`, scene });
     console.log(id, stats);
   }
 } finally { await browser.close(); await server?.stop(); }
