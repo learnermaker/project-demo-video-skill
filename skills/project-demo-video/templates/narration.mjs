@@ -56,11 +56,12 @@ export const scenes = [
 //   { id: "hook", title: "Hook", kind: "veo",
 //     shots: [{ id: "hook-rain", seconds: 8, cast: ["maya"], prompt: "Medium shot. She stands at a rain-streaked kitchen window at dawn, phone in hand, and lets out a slow breath. Slow push-in." }],
 //     segs: [{ id: "hook1", text: "..." }] }
-// `veo.cast` holds one fixed description per person, pasted unchanged into every prompt so people stay consistent.
+// `veo.cast` holds one fixed description per person, pasted unchanged into every prompt and used for one reference still
+// per person (Flow "Ingredients"), so people stay consistent. `seconds` is 4-15 (Omni Flash 1.2 in Flow with Google AI Pro).
 // Veo footage shows the story world only, never the product, its UI or its results.
 export const veo = {
   // realism: describe real footage (camera, lens, motivated light, lived-in detail, real-time motion), not "cinematic, 8K, hyperrealistic"
-  style: "Observational documentary footage, handheld at eye level on a 35mm lens with slight natural sway. Motivated natural light from the window, muted colors, soft contrast, subtle film grain. A lived-in, slightly untidy real home. Natural skin texture. Real-time motion; she is absorbed in the moment and does not look at the camera.",
+  style: "Observational documentary footage, handheld at eye level on a 35mm lens with slight natural sway. Motivated natural light from the window, muted colors, soft contrast, subtle film grain. A lived-in, slightly untidy real home. Natural skin texture. Real-time motion; people are absorbed in the moment and never look at the camera.",
   cast: {
     maya: "Maya, a woman in her late thirties with shoulder-length dark curly hair, wearing a mustard cardigan over a grey t-shirt",
   },

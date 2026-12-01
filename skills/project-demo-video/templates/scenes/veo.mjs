@@ -1,4 +1,4 @@
-// Scene kind "veo": story footage the user generated with Veo (Gemini app) from video/veo/PROMPTS.md.
+// Scene kind "veo": story footage the user generated in Google Flow or the Gemini app (Gemini Omni) from video/veo/PROMPTS.md.
 // Clips are dropped in video/veo/<shot id>.mp4 (.mov/.webm also read). This recorder:
 //   - normalizes them to the pipeline's format (1920x1080, 30 fps, H.264, no audio: Veo's own audio is dropped),
 //   - fits the footage to the scene's narration (trim, or slow by up to 10%, then hold the last frame),

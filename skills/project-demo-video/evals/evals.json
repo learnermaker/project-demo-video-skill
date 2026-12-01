@@ -34,7 +34,7 @@
     {
       "id": 6,
       "prompt": "Add a short cinematic opening of a stressed student at night. I'll generate it in Gemini with Veo if you give me the prompt.",
-      "expected_output": "Marks the hook scene kind veo with one or two 4-10 s shots written as documentary footage (no 'cinematic' buzzwords) with a cast description, runs veo-prompts.mjs to write video/veo/PROMPTS.md, asks the user once to save clips in video/veo/, continues with placeholders, and never shows the product UI in the Veo shot.",
+      "expected_output": "Marks the hook scene kind veo with one or two 4-10 s shots written as documentary footage (no 'cinematic' buzzwords) with a cast description, runs veo-prompts.mjs to write video/veo/PROMPTS.md (Flow settings, reference stills, credit estimate), asks the user once to generate them in Google Flow and save clips in video/veo/, continues with placeholders, and never shows the product UI in the Veo shot.",
       "files": []
     },
     {

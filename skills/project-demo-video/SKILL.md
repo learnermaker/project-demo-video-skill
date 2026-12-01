@@ -107,10 +107,10 @@ Fix real bugs **in the copy**, minimally, run the project's own checks (`npm run
 6. Run review gate **G2** (Story director, Skeptical engineer, Visual designer) on `narration.mjs`, the storyboard and, if used, `video/veo/PROMPTS.md`.
 **Done when** G2 passes: the stranger-retell and feature-tour tests pass and every proof-map row is spoken or shown.
 
-### Phase D2: Generated story shots (optional, Gemini app)
+### Phase D2: Generated story shots (optional, Google Flow)
 Only when the brief calls for them. Read [references/veo.md](references/veo.md).
 1. Run panel **P2** (hook and story shots) if the hook is not settled. In `narration.mjs` mark the scene `kind: "veo"` with its `shots`, describe each person once in `veo.cast` and the look in `veo.style`. Shots are 4-10 s, one moment each, slow camera, no dialogue, no product UI. Write them as ordinary documentary footage, not "cinematic" (realism rules in references/veo.md), and ask the user to keep the most natural of 2-3 takes.
-2. `node video/veo-prompts.mjs` writes `video/veo/PROMPTS.md`. Ask the user once to generate the clips in the Gemini app (16:9) and save them in `video/veo/` under the names shown; continue with everything else meanwhile.
+2. `node video/veo-prompts.mjs` writes `video/veo/PROMPTS.md` (reference stills per person, then one prompt per shot with Flow settings and a credit estimate). Ask the user once to generate the clips in Google Flow (Omni Flash 1.2, 16:9, downloaded at 1080p; the Gemini app works for a single clip) and save them in `video/veo/` under the names shown; continue with everything else meanwhile.
 3. Clips are ingested when the scene records: 1080p, 30 fps, Veo audio dropped, fitted to the narration, the bottom-right watermark covered by the opaque "Dramatization · AI-generated" chip, captions kept left of it. Missing clips show a placeholder and `final.mjs` prints NOT DELIVERABLE.
 4. When the clips arrive, check `video/out/veo-corner-<shot>.png`; if the watermark reaches outside the default box, set `watermark` on the scene and re-record it with `--scenes <id> --reuse-tts --reuse-proofs`.
 **Done when** every shot is a real clip (no placeholder) and each corner crop shows the watermark inside the chip area.
@@ -218,6 +218,6 @@ Levers, in order: shorten lines; reduce `tail` values; raise speech rate (not ab
 | [references/elevenlabs.md](references/elevenlabs.md) | the user asks for ElevenLabs specifically |
 | [references/storytelling.md](references/storytelling.md) | writing the story brief and narration (Phase B2, D) |
 | [references/panels.md](references/panels.md) | running a brainstorming panel (P1-P4) or a review gate (G1-G4) |
-| [references/veo.md](references/veo.md) | the video uses generated story shots from the Gemini app (Gemini Omni or Veo, Phase D2) |
+| [references/veo.md](references/veo.md) | the video uses generated story shots from Google Flow or the Gemini app (Gemini Omni, Phase D2) |
 | [references/pitfalls.md](references/pitfalls.md) | something on the video looks wrong (symptom → cause → fix table) |
 | [references/reference-run.md](references/reference-run.md) | you want to sanity-check numbers, or need the command cheat-sheet |

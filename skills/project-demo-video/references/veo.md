@@ -1,6 +1,22 @@
-# Story shots from the Gemini app (Gemini Omni or Veo)
+# Story shots from Google Flow (Gemini Omni)
 
-Model note (checked December 2026): the Gemini app now generates video with **Gemini Omni** (10-second clips, native audio, video-to-video edits, up to 5 photos as input), which replaced Veo 3.1 there; Veo 3.1 is still in Flow, the Gemini API and Vertex AI (4, 6 or 8-second clips). The workflow below works with either. The skill calls these "Veo" scenes (`kind: "veo"`) for historical reasons. Re-check the model and the watermark when you start: [Gemini video overview](https://gemini.google/us/overview/video-generation/?hl=en), [Veo prompt guide](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/video-gen-prompt-guide).
+The skill calls these "Veo" scenes (`kind: "veo"`) for historical reasons; today the footage comes from Google's **Gemini Omni** model, best made in **Flow**. Re-check the facts below when you start, they change often.
+
+## Which tool (checked 1 December 2026, for a Google AI Pro plan)
+
+| | Flow ([flow.google](https://flow.google)) **recommended** | Gemini app (Video) |
+|---|---|---|
+| Model | Omni Flash 1.2; Veo 3.1 Lite as a cheap fallback (4/6/8 s, 720p) | Gemini Omni |
+| Budget on AI Pro | 1,000 Flow credits a month + 50 a day, separate from chat. Omni 720p: 3 credits/s up to 10 s, 6/s for 11-15 s; 360p a third of that | shares Gemini's compute-based usage limits with chat |
+| Length | 3-15 s on Plus/Pro/Ultra; extend by 3-10 s | up to 10 s |
+| Consistency | reference stills as **Ingredients**, **Frames to Video** (first and last frame), edit a clip, Scenebuilder | photos as input, edit by chat |
+| Delivery | upscale to 1080p, free for clips up to 10 s | as generated |
+
+Use Flow for any story with more than one shot or a recurring person; the Gemini app is fine for one quick clip. Veo 3.1 Fast, Veo 3.1 Quality and Omni Flash 1.1 retire in Flow on **5 December 2026**; do not plan on them. A typical video (3 shots of 8 s, 3 takes each) costs about 216 credits; `veo-prompts.mjs` prints the estimate.
+
+**India and the watermark:** Google made the visible watermark optional (Settings → Media watermark) in August 2026, but reports say the toggle is limited to AI Ultra in India, South Korea and Vietnam. On AI Pro in India (including the Jio offer), expect the visible mark on every clip; the disclosure chip below covers it. SynthID and Content Credentials are always embedded.
+
+Sources: [Flow models and features](https://support.google.com/flow/answer/16352836?hl=en), [Flow credits](https://support.google.com/flow/answer/16526234), [Gemini video overview](https://gemini.google/us/overview/video-generation/?hl=en), [Veo prompt guide](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/video-gen-prompt-guide), [watermark toggle in India](https://www.how2shout.com/ai/remove-gemini-watermark-media-setting.html).
 
 Optional. Use generated footage only for the story world the product UI cannot show: the person, the place, the moment of trouble or relief (usually acts 1 and 5, see storytelling.md). Never for the product, its screens, terminal output, code or results; those stay real captures. Keep Veo at or under about 20% of runtime (typically 2-4 shots).
 
@@ -10,7 +26,7 @@ Check the contest rules first: some require AI-generated content to be disclosed
 
 1. **Plan the shots** (Phase D2, panel P2 in panels.md). In `video/narration.mjs` give the scene `kind: "veo"` and a `shots` list; describe each person once in `veo.cast` and the look once in `veo.style`.
 2. **Write the prompt pack:** `node video/veo-prompts.mjs` writes `video/veo/PROMPTS.md`.
-3. **Ask the user once:** "Please generate these N clips in the Gemini app (16:9) and save them in `video/veo/` with the file names shown. I'll carry on; the video shows placeholders until they arrive." Then continue with every other phase.
+3. **Ask the user once:** "Please generate these N clips in Google Flow as `video/veo/PROMPTS.md` describes (reference stills first, then each shot at 16:9, downloaded at 1080p) and save them in `video/veo/` with the file names shown. It needs about X credits. I'll carry on; the video shows placeholders until they arrive." Then continue with every other phase.
 4. **Ingest** happens when the scene is recorded (`final.mjs`, or `--scenes <id> --reuse-tts --reuse-proofs` once the files arrive). Narration timing is unaffected, so other scenes do not need re-recording.
 5. **Check the corner** of every clip (below), then gates G3 and G4.
 
@@ -18,7 +34,7 @@ Check the contest rules first: some require AI-generated content to be disclosed
 
 | Rule | Why |
 |---|---|
-| One shot = one moment, one action, 4-10 s | Google's guidance: one focused moment per prompt; Gemini app clips are up to 10 s, extra length is trimmed |
+| One shot = one moment, one action, 4-10 s (up to 15 s in Flow) | Google's guidance: one focused moment per prompt; over 10 s costs double per second and is not upscaled free; extra length is trimmed |
 | Order: cast description, framing and camera, action, setting, style | Matches Google's prompt elements (subject, action, scene, camera, lens, style) |
 | Paste the `veo.cast` text unchanged in every shot | Characters stay consistent only when the description is identical |
 | Slow or locked camera moves | Generated clips are often 24 fps and the video is 30 fps; fast pans judder after conversion |
@@ -28,7 +44,7 @@ Check the contest rules first: some require AI-generated content to be disclosed
 | Match the product's palette in `veo.style` | Story shots and real UI feel like one film |
 | Screen direction: if a shot exits left, the next enters from the right | Keeps momentum across the cut into the real app |
 
-If a take is wrong, regenerate it or ask Gemini to edit that clip; do not change the cast text. For two shots that must join, the user can generate the second from a still of the first (photo to video), or use scene extension. For a recurring person, a reference photo (for example made once with Gemini's image model) keeps the face stable across shots.
+If a take is wrong, regenerate it or edit that clip in Flow; do not change the cast text. For two shots that must join, use Frames to Video with the last frame of the first shot, or Extend. For a recurring person, the prompt pack writes one reference-still prompt per cast member (made once in Flow with Nano Banana) to add as an Ingredient to every shot with that person; this keeps the face and clothes stable.
 
 ## Realism: footage that does not look generated
 
@@ -57,7 +73,7 @@ Review every take before saving it (and again at gate G2 or G3): reject warping 
 
 ## The watermark and the disclosure chip
 
-Gemini app videos have carried a visible watermark in the **bottom-right corner** (Google's current page does not describe it, so check each clip), plus an invisible SynthID mark, which stays. The pipeline never removes or blurs it: it places an **opaque chip** over it that is itself the disclosure, "Dramatization · AI-generated". So the viewer is told the footage is AI-made, and the corner looks designed rather than branded.
+Gemini and Flow videos carry a visible watermark in the **bottom-right corner** unless the user's plan and country allow turning it off (see India above; Google's pages do not give its size, so check each clip), plus an invisible SynthID mark, which stays. The pipeline never removes or blurs it: it places an **opaque chip** over it that is itself the disclosure, "Dramatization · AI-generated". So the viewer is told the footage is AI-made, and the corner looks designed rather than branded.
 
 - Default watermark box at 1080p: `{ x: 1600, y: 990, w: 290, h: 60 }` (`DEFAULT_WATERMARK` in `scenes/veo.mjs`). The chip covers it with a 16 px margin and is at least 380 px wide, right-aligned.
 - **Measure, don't trust the default:** after ingest, open `video/out/veo-corner-<shot id>.png` (the bottom-right 480x200 px of the last frame, enlarged twice; it is taken before the chip is added). If the mark reaches outside the default box, set `watermark: { x, y, w, h }` on the scene in `narration.mjs` (1080p coordinates) and re-record the scene.
