@@ -63,7 +63,8 @@ export async function recordVeo({ browser, durations, texts, outDir, workDir, sc
     const src = ["mp4", "mov", "webm"].map((x) => `${veoDir}${shot.id}.${x}`).find(existsSync);
     const out = `${workDir}${shot.id}.mp4`;
     if (src) {
-      ff(["-y", "-i", src, "-an", "-vf", "scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,fps=30,setsar=1,format=yuv420p",
+      // light temporal grain (scene.grain, 0 = off) breaks up the over-smooth "AI look" and matches clips to each other
+      ff(["-y", "-i", src, "-an", "-vf", `scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,fps=30,setsar=1${(scene.grain ?? 4) ? `,noise=alls=${scene.grain ?? 4}:allf=t` : ""},format=yuv420p`,
         "-c:v", "libx264", "-preset", "medium", "-crf", "16", out], `normalize ${shot.id}`);
       // enlarged bottom-right corner of the last frame: check the watermark box against the chip
       ff(["-y", "-sseof", "-0.1", "-i", out, "-frames:v", "1", "-vf", "crop=480:200:1440:880,scale=960:400:flags=neighbor", `${outDir}veo-corner-${shot.id}.png`], `corner ${shot.id}`);

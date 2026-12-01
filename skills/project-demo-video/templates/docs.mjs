@@ -20,7 +20,7 @@ const SHOT = {
   arch: ["Architecture diagram: simulator, MCP server, thread-core, simulated connectors, MCP App, Agent Skill, optional live agent.", "video/pages/arch.html"],
   cdk: ["The AWS CDK stack source (DynamoDB table, Lambda, Function URL), captioned synthesized, not deployed.", "infra/stack.ts (npm run synth passes offline)"],
   honest: ["Real versus simulated table (matches the README), then the open-source thread-core card.", "video/pages/arch.html"],
-  close: ["Closing card: Don't lose the thread, the two repo links, Built with Kiro.", "video/pages/close.html"],
+  close: ["Closing card: Don't lose the thread, the two repo links, open source and ready for AWS.", "video/pages/close.html"],
 };
 
 const narration = [

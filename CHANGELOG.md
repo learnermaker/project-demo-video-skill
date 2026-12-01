@@ -5,6 +5,8 @@
 - Storytelling: new Phase B2 with a story brief (`templates/story/brief.md`): protagonist, stakes, the product as guide, journey beats tied to the proof map, five acts, and tests (stranger retell, feature-tour smell, mute test). `references/storytelling.md`.
 - Virtual brainstorming panels (P1 story concept, P2 hook and story shots, P3 close, P4 rescue) and review gates G1-G4 with fixed reviewer forms and a two-round limit. `references/panels.md`.
 - Optional Veo story shots from the Gemini app: `kind: "veo"` scenes, `veo-prompts.mjs` writes `video/veo/PROMPTS.md`, `scenes/veo.mjs` ingests clips (1080p, 30 fps, audio dropped, fitted to narration), covers the bottom-right watermark with an opaque "Dramatization · AI-generated" chip, keeps captions clear of it, saves corner crops for checking, and builds with placeholder cards (marked NOT DELIVERABLE) until clips arrive. `references/veo.md`.
+- Story shots follow the Gemini app's current model (Gemini Omni, 10-second clips; Veo 3.1 still via Flow and the API). Realism-first prompting: documentary camera language, motivated light, lived-in detail, real-time motion, subjects unaware of the camera, no "cinematic/8K" buzzwords, and a take-rejection checklist; light film grain added at ingest (`grain`, 0 = off).
+- Removed an AI coding tool's name from template on-screen and narration text (AGENTS.md rule); `SKILL.md` description now in the third person (Anthropic authoring guidance).
 - `contact-sheet.mjs`: labelled frame grid for the review gates, including start/middle/end of every Veo scene.
 
 ## 1.1.0

@@ -48,7 +48,7 @@ export const scenes = [
   ] },
   { id: "close", title: "Close", segs: [
     { id: "close1", text: "Something changes. THREAD knows what it affects, moves the responsibility, protects the context, and stays until it's done." },
-    { id: "close2", text: "Built with Kiro, ready for AWS." },
+    { id: "close2", text: "Open source, and ready for AWS." },
   ] },
 ];
 
@@ -59,7 +59,8 @@ export const scenes = [
 // `veo.cast` holds one fixed description per person, pasted unchanged into every prompt so people stay consistent.
 // Veo footage shows the story world only, never the product, its UI or its results.
 export const veo = {
-  style: "Natural light, shallow depth of field, muted teal and warm amber palette, 35mm lens, calm documentary realism.",
+  // realism: describe real footage (camera, lens, motivated light, lived-in detail, real-time motion), not "cinematic, 8K, hyperrealistic"
+  style: "Observational documentary footage, handheld at eye level on a 35mm lens with slight natural sway. Motivated natural light from the window, muted colors, soft contrast, subtle film grain. A lived-in, slightly untidy real home. Natural skin texture. Real-time motion; she is absorbed in the moment and does not look at the camera.",
   cast: {
     maya: "Maya, a woman in her late thirties with shoulder-length dark curly hair, wearing a mustard cardigan over a grey t-shirt",
   },
@@ -71,7 +72,7 @@ const say = [
   [/JSON-RPC/g, "JSON R P C"], [/\bPOST\b/g, "post"], [/slash mcp/g, "slash M C P"],
   [/\b401\b/g, "four oh one"], [/2025-11-25/g, "twenty twenty five, eleven, twenty five"],
   [/thread-core/g, "thread core"], [/Apache 2\.0/g, "Apache two point oh"], [/\bAWS\b/g, "A W S"], [/\bCDK\b/g, "C D K"],
-  [/\bHono\b/g, "Hono"], [/DynamoDB/g, "Dynamo D B"], [/\bKiro\b/g, "Kee-ro"], [/\bAPI\b/g, "A P I"],
+  [/\bHono\b/g, "Hono"], [/DynamoDB/g, "Dynamo D B"], [/\bAPI\b/g, "A P I"],
 ];
 export const spoken = (seg) => seg.say ?? say.reduce((t, [re, to]) => t.replace(re, to), seg.text);
 
@@ -80,6 +81,6 @@ const sayHuman = [
   [/Alexa\+/g, "Alexa plus"], [/\bMCP\b/g, "M-C-P"], [/\bnpm\b/g, "N-P-M"], [/\bOAuth\b/g, "O-Auth"],
   [/JSON-RPC/g, "JSON-R-P-C"], [/slash mcp/g, "slash M-C-P"], [/\b401\b/g, "four-oh-one"],
   [/2025-11-25/g, "twenty twenty-five, eleven, twenty-five"], [/Apache 2\.0/g, "Apache two point oh"],
-  [/\bAWS\b/g, "A-W-S"], [/\bCDK\b/g, "C-D-K"], [/\bKiro\b/g, "Kee-ro"], [/thread-core/g, "thread core"],
+  [/\bAWS\b/g, "A-W-S"], [/\bCDK\b/g, "C-D-K"], [/thread-core/g, "thread core"],
 ];
 export const spokenHuman = (seg) => sayHuman.reduce((t, [re, to]) => t.replace(re, to), seg.text);
