@@ -1,6 +1,6 @@
 # Plan: storytelling, Veo story shots, virtual panels and reviewers
 
-Status: implemented in 1.2.0. Decisions: clips come from the Gemini app; Veo audio is dropped; panels run only where needed (P1-P4); all four gates are on. Changed during implementation: the crop-zoom fallback was dropped. The skill never crops or edits the watermark away; it only covers it with the disclosure chip.
+Status: implemented in 1.2.0. Decisions: clips come from the Gemini app; Veo audio is dropped; panels run only where needed (P1-P4); all four gates are on. Changed during implementation: the crop-zoom fallback was dropped. The skill never crops or edits the watermark away; it only covers it with the disclosure chip. Later in 1.2.0: Veo was replaced by Gemini Omni Flash 1.2 only, the scene kind and files were renamed to `ai-video`, AI video became an explicit user choice (none, flow, api-key, gcloud), and `ai-video-generate.mjs` was added. File names below are the original plan's.
 
 ## 1. Where the skill stands today
 

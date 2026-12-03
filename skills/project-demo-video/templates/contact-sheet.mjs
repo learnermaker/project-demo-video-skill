@@ -1,5 +1,5 @@
 // Contact sheet for review gates: one labelled frame near the end of every narration line, plus start/middle/end
-// of each Veo scene (where the watermark cover must be visible). Reviewers "watch" the video through this sheet.
+// of each AI video scene (where the watermark cover must be visible). Reviewers "watch" the video through this sheet.
 // Usage: node video/contact-sheet.mjs <final.mp4> [out.png] [timeline.json]
 import { chromium } from "@playwright/test";
 import { spawnSync } from "node:child_process";
@@ -15,7 +15,7 @@ const { total, timeline } = JSON.parse(readFileSync(tl, "utf8"));
 const picks = [];
 for (const s of timeline) {
   for (const k of s.marks) picks.push({ t: Math.max(s.start, k.gEnd - 0.3), scene: s.title, note: k.text });
-  if (s.kind === "veo") for (const [f, name] of [[0.05, "start"], [0.5, "middle"], [0.95, "end"]]) picks.push({ t: s.start + s.seconds * f, scene: s.title, note: `Veo ${name}: watermark covered? disclosure readable?` });
+  if (s.kind === "ai-video") for (const [f, name] of [[0.05, "start"], [0.5, "middle"], [0.95, "end"]]) picks.push({ t: s.start + s.seconds * f, scene: s.title, note: `AI video ${name}: watermark covered? disclosure readable?` });
 }
 picks.sort((a, b) => a.t - b.t);
 const tmp = `${outDir}_sheet/`;

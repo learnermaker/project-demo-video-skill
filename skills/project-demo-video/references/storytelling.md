@@ -24,11 +24,11 @@ Fill `video/story/brief.md` (template: `templates/story/brief.md`) before writin
 
 | Act | Share | Purpose | Footage |
 |---|---|---|---|
-| 1. Hook | first 10-15 s | The problem as the protagonist feels it | Veo story shot or an HTML card |
+| 1. Hook | first 10-15 s | The problem as the protagonist feels it | AI story shot or an HTML card |
 | 2. Turn | about 10 s | The product enters; the one command that starts it | Real terminal |
 | 3. Journey | about 50% | The protagonist's steps = the demo beats, each with visible proof | Real app capture |
 | 4. Trust | about 20% | Why it is real: official client, auth checks, code, diagram, real vs simulated | Real terminal, code, cards |
-| 5. Resolution | last 10-15 s | World after + call to action | Veo story shot (optional) + close card |
+| 5. Resolution | last 10-15 s | World after + call to action | AI story shot (optional) + close card |
 
 Shorter videos keep the acts and shrink them; never drop act 4 when the contest asks for proof of a technology.
 

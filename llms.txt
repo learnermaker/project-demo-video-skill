@@ -7,7 +7,7 @@
 - [SKILL.md](https://raw.githubusercontent.com/learnermaker/project-demo-video-skill/main/skills/project-demo-video/SKILL.md): rules, phases, QA checklist; details in references/ (pipeline, voices, captions, pitfalls)
 - [references/storytelling.md](https://raw.githubusercontent.com/learnermaker/project-demo-video-skill/main/skills/project-demo-video/references/storytelling.md): story brief, five acts, story tests
 - [references/panels.md](https://raw.githubusercontent.com/learnermaker/project-demo-video-skill/main/skills/project-demo-video/references/panels.md): virtual brainstorming panels and review gates
-- [references/veo.md](https://raw.githubusercontent.com/learnermaker/project-demo-video-skill/main/skills/project-demo-video/references/veo.md): generated story shots (Google Flow with Gemini Omni), realism prompting, watermark cover
+- [references/ai-video.md](https://raw.githubusercontent.com/learnermaker/project-demo-video-skill/main/skills/project-demo-video/references/ai-video.md): optional AI story shots (Gemini Omni Flash 1.2 via Google Flow, a Gemini API key or gcloud), realism prompting, watermark cover
 - [templates/final.mjs](https://raw.githubusercontent.com/learnermaker/project-demo-video-skill/main/skills/project-demo-video/templates/final.mjs): orchestrator
 - [templates/narration.mjs](https://raw.githubusercontent.com/learnermaker/project-demo-video-skill/main/skills/project-demo-video/templates/narration.mjs): script format
 

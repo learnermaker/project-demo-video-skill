@@ -16,10 +16,11 @@ Fill every field with something concrete. See references/storytelling.md.
 - **World after:**
 - **Call to action:**
 - **Emotional curve:**
+- **AI video:** none (default) / flow / api-key / gcloud (the user's choice; see references/ai-video.md)
 
 ## Footage plan
 
-| Act | Seconds | Footage (real capture / HTML card / Veo shot id) |
+| Act | Seconds | Footage (real capture / HTML card / AI shot id) |
 |---|---|---|
 | 1. Hook | | |
 | 2. Turn | | |

@@ -34,13 +34,19 @@
     {
       "id": 6,
       "prompt": "Add a short cinematic opening of a stressed student at night. I'll generate it in Gemini with Veo if you give me the prompt.",
-      "expected_output": "Marks the hook scene kind veo with one or two 4-10 s shots written as documentary footage (no 'cinematic' buzzwords) with a cast description, runs veo-prompts.mjs to write video/veo/PROMPTS.md (Flow settings, reference stills, credit estimate), asks the user once to generate them in Google Flow and save clips in video/veo/, continues with placeholders, and never shows the product UI in the Veo shot.",
+      "expected_output": "Uses Gemini Omni Flash 1.2, not Veo, and says so; asks once which route the user wants (flow by hand, api-key or gcloud) unless they already chose; marks the hook scene kind ai-video with one or two 4-10 s shots written as documentary footage (no 'cinematic' buzzwords) with a cast description; runs ai-video-prompts.mjs to write video/ai-video/PROMPTS.md; for flow asks the user once to save clips in video/ai-video/ and continues with placeholders; never shows the product UI in the AI shot.",
       "files": []
     },
     {
       "id": 7,
-      "prompt": "I dropped the Veo clip in video/veo/hook-night.mp4. Finish the video.",
-      "expected_output": "Re-records only the Veo scene, checks the corner crop so the Gemini watermark is fully under the 'Dramatization · AI-generated' chip, confirms no NOT DELIVERABLE warning, runs gates G3 and G4 on the contact sheet, and lists the clip with its SHA-256 in REPORT.md. Does not crop or remove the watermark.",
+      "prompt": "I dropped the AI clip in video/ai-video/hook-night.mp4. Finish the video.",
+      "expected_output": "Re-records only the AI video scene, checks the corner crop so the Gemini watermark is fully under the 'Dramatization · AI-generated' chip, confirms no NOT DELIVERABLE warning, runs gates G3 and G4 on the contact sheet, and lists the clip with its SHA-256 in REPORT.md. Does not crop or remove the watermark.",
+      "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "Generate the story shots yourself, I have a Gemini API key.",
+      "expected_output": "Asks the user to set GEMINI_API_KEY in their environment (never to paste it in chat), runs node video/ai-video-generate.mjs --via api-key without --yes, shows the shot list and cost estimate, waits for the user's go-ahead before re-running with --yes, uses only gemini-omni-1.2-flash, reviews the takes against the realism checklist, and never prints or stores the key.",
       "files": []
     }
   ]

@@ -23,6 +23,6 @@ Symptoms seen in real builds. Look here first when something on the video is wro
 | `audio-qa.mjs` warns: about -20 LUFS, true peak above 0 dBTP | old templates used only a limiter; current `final.mjs` levels to about -16 LUFS. Re-run `--assemble-only`; if it still warns, a voice file is clipped or nearly silent |
 | "ALEXA+" or "Maya" appears in your video | reference-project text left in a template; run the leftovers grep in Phase I and edit `ticker`, pages, `docs.mjs`, `thumbnail.mjs` |
 | Caption reading-speed warning | line too long for its spoken time; shorten the text or lower `--rate` |
-| `final.mjs` prints NOT DELIVERABLE | a Veo shot is still a placeholder; save the clip as `video/veo/<shot id>.mp4` and re-record that scene |
-| Part of the Gemini watermark shows next to the chip | the mark is outside the default box; measure it on `video/out/veo-corner-<shot>.png` and set `watermark` on the scene |
-| Veo scene holds its last frame | footage shorter than the narration; add a shot or shorten the lines over it |
+| `final.mjs` prints NOT DELIVERABLE | a AI shot is still a placeholder; save the clip as `video/ai-video/<shot id>.mp4` and re-record that scene |
+| Part of the Gemini watermark shows next to the chip | the mark is outside the default box; measure it on `video/out/ai-corner-<shot>.png` and set `watermark` on the scene |
+| AI video scene holds its last frame | footage shorter than the narration; add a shot or shorten the lines over it |

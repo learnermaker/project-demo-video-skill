@@ -14,7 +14,7 @@ import { scenes } from "./narration.mjs";
 import { synthAll } from "./lib/tts.mjs";
 import { startServer } from "./lib/server.mjs";
 import { recorders } from "./scenes/index.mjs";
-import { recordVeo, chipRect } from "./scenes/veo.mjs";
+import { recordAiVideo, chipRect } from "./scenes/ai-video.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
 const flag = (n) => process.argv.includes(`--${n}`);
@@ -48,8 +48,8 @@ const server = !assembleOnly && only.includes("sim") ? await startServer({ port:
 try {
   for (const id of assembleOnly ? [] : only) {
     const scene = scenes.find((s) => s.id === id);
-    const record = scene?.kind === "veo" ? recordVeo : recorders[id]; // Veo story footage from video/veo/, or a recorded scene
-    if (!record) throw new Error(`no recorder for scene "${id}" (scenes/index.mjs) and it is not kind "veo"`);
+    const record = scene?.kind === "ai-video" ? recordAiVideo : recorders[id]; // AI story footage from video/ai-video/, or a recorded scene
+    if (!record) throw new Error(`no recorder for scene "${id}" (scenes/index.mjs) and it is not kind "ai-video"`);
     const stats = await record({ browser, base: server?.base, durations, texts, outDir, workDir: `${outDir}frames-${id}/`, scene });
     console.log(`scene ${id}: ${stats.seconds.toFixed(1)} s, ${stats.frames} frames`);
   }
@@ -74,10 +74,10 @@ const total = offset;
 console.log(`total runtime ${total.toFixed(1)} s`);
 if (total >= LIMIT) throw new Error(`video is ${total.toFixed(1)} s; the limit is ${LIMIT} s`);
 writeFileSync(`${outDir}${single ? "timeline-" + NAME : "timeline"}.json`, JSON.stringify({ total, timeline }, null, 2));
-// Veo story shots still missing: the video builds with placeholder cards, but it is not deliverable
-const veoManifest = existsSync(`${outDir}veo-manifest.json`) ? JSON.parse(readFileSync(`${outDir}veo-manifest.json`, "utf8")) : {};
-const pending = scenes.filter((s) => s.kind === "veo").flatMap((s) => (veoManifest[s.id]?.shots ?? []).filter((x) => x.placeholder).map((x) => x.id));
-if (pending.length) console.warn(`\n*** NOT DELIVERABLE: Veo shot(s) still pending: ${pending.join(", ")}. See video/veo/PROMPTS.md. ***\n`);
+// AI story shots still missing: the video builds with placeholder cards, but it is not deliverable
+const aiManifest = existsSync(`${outDir}ai-video-manifest.json`) ? JSON.parse(readFileSync(`${outDir}ai-video-manifest.json`, "utf8")) : {};
+const pending = scenes.filter((s) => s.kind === "ai-video").flatMap((s) => (aiManifest[s.id]?.shots ?? []).filter((x) => x.placeholder).map((x) => x.id));
+if (pending.length) console.warn(`\n*** NOT DELIVERABLE: AI shot(s) still pending: ${pending.join(", ")}. See video/ai-video/PROMPTS.md. ***\n`);
 
 // captions: the narration text itself, split at sentence/clause breaks.
 // Word timing comes from <tts-dir>/words.json when present (forced alignment, see align-words.mjs);
@@ -110,8 +110,8 @@ for (const t of timeline) for (const k of t.marks) {
       if (al?.length === nWords) { const x = al[i++]; return { w, s: k.gStart + x.start, e: k.gStart + x.end }; }
       const s = at; at += (w.length + 1) * per; return { w, s, e: at };
     });
-    // over Veo footage the caption stays left of the disclosure chip that covers the watermark
-    const chip = t.kind === "veo" ? (veoManifest[t.scene]?.chip ?? chipRect()) : null;
+    // over AI footage the caption stays left of the disclosure chip that covers the watermark
+    const chip = t.kind === "ai-video" ? (aiManifest[t.scene]?.chip ?? chipRect()) : null;
     cues.push({ start: words[0].s, end: words.at(-1).e, text: p.join(" "), words, marginR: chip ? 1920 - chip.x + 24 : 0 });
   }
 }

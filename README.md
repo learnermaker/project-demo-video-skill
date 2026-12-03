@@ -20,7 +20,7 @@ Works with **Claude Code, Codex CLI, Cursor, Gemini CLI, GitHub Copilot, Windsur
 4. Find and fix real bugs the video would expose, in the copy, and list them for you to copy back.
 5. Write a narration script and a storyboard that fit the time limit.
 6. Capture real proof output (official client or CLI, auth checks, boot output).
-7. Optionally write **Veo prompts** for story shots: you generate them in Google Flow (Gemini Omni, included with Google AI Pro) and drop them in `video/veo/`; the Gemini watermark is covered by an on-screen "Dramatization · AI-generated" label.
+7. Only if you want it, add **AI story shots** with Gemini Omni Flash 1.2: you make them in Google Flow from a prompt pack (Google AI plan), or the agent generates them with your Gemini API key or Google Cloud project after showing you the cost; any Gemini watermark is covered by an on-screen "Dramatization · AI-generated" label.
 8. Record every scene at 1920x1080 / 30 fps, with a visible cursor, zooms and a live "last request" strip.
 9. Make speech (the OS built-in voice by default on Windows, macOS or Linux; local Piper/Kokoro or **ElevenLabs optional**), normalize loudness and burn in captions (optionally word-by-word).
 10. Deliver two cuts (with voice, and captions-only), `.srt`, thumbnail, shot list, QA frames and a report.
@@ -82,7 +82,8 @@ skills/project-demo-video/
     scenes/                scene recorders (app, terminal, code, diagrams)
     proofs.mjs, proof-auth.mjs   capture real command output
     align-words.mjs        optional: forced-alignment output to word-timed captions
-    veo-prompts.mjs        optional: Veo prompt pack for story shots (scenes/veo.mjs ingests the clips)
+    ai-video-prompts.mjs   optional: prompt pack for AI story shots (Google Flow)
+    ai-video-generate.mjs  optional: generate them via Gemini API key or gcloud (scenes/ai-video.mjs ingests the clips)
     contact-sheet.mjs      frame grid for the virtual review gates
     story/brief.md         story brief and review-gate log
     docs.mjs, thumbnail.mjs      narration.md, shotlist.md, thumbnail
