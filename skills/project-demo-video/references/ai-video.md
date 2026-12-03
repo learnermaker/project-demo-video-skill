@@ -4,7 +4,7 @@ Optional and **off by default**: the user chooses whether the video has generate
 
 **Model policy:** only **Gemini Omni Flash 1.2** (`gemini-omni-1.2-flash`). Do not use any Veo model or a model announced for retirement: Veo 3.1 Fast, Veo 3.1 Quality and Omni Flash 1.1 retire in Flow on 5 December 2026, and `gemini-omni-1.1-flash` in the Gemini API routes to 1.2 from 3 December 2026. Re-check the model pages when you start; this changes often.
 
-## Ask the user first (Phase A2 direction interview)
+## Ask the user first (Phase B1 direction interview)
 
 Ask it in the first round of the direction interview (directions.md) with your recommendation, and record the answer in the story brief (`AI video:`):
 

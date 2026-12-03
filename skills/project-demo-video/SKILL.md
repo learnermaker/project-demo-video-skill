@@ -40,7 +40,7 @@ Install: copy this whole folder (SKILL.md, `references/` and `templates/`) to th
 4. **No mention of the AI tool that wrote the code, or its vendor,** in frames, narration, captions or shipped docs, unless the user says otherwise. A runtime model id that is part of the product config may appear as a model name. Check with `grep -ri` before you finish.
 5. **Respect the contest rules.** Read the length limit (usually "less than 3:00"; aim for 2:50) and the required-technology rule. The video must show the required technology really running, not only mention it.
 6. **Free tier, no deploys, no purchases.** Do not deploy, create cloud resources or spend money. If a step needs a credential or a recording from the user, ask once, plainly, and continue with everything else.
-7. **Ask the user in one direction interview** (Phase A2), in rounds, with your recommended answer on every question; afterwards ask only for their own recordings or a sign-in they must do themselves. Decide everything else yourself and say what you decided. Never type a real password or passcode into a site: sign-ins on deployed apps are the user's, or record a local copy with a throwaway test account.
+7. **Ask the user in one direction interview** (Phase B1), in rounds, with your recommended answer on every question; afterwards ask only for their own recordings or a sign-in they must do themselves. Decide everything else yourself and say what you decided. Never type a real password or passcode into a site: sign-ins on deployed apps are the user's, or record a local copy with a throwaway test account.
 
 ## 1. Prerequisites (check, do not assume)
 
@@ -54,8 +54,8 @@ node --version          # 22+ (24 recommended; .mjs files must be plain JavaScri
 
 ## 2. Phases
 
-### Phase A: Requirements and proof map
-Read the rules page, the README, the project's own docs and any storyline notes. Identify the audience, viewing context, one-sentence product promise and three strongest differentiators. Choose a visual direction that fits the product rather than applying effects indiscriminately. Note whether the rules allow AI-generated footage and whether it must be disclosed. Write a table in your notes:
+### Phase A: Full context first (ask nothing yet)
+Read everything before asking the user anything: the rules page, the README, the project's own docs, any storyline or handoff notes, the code's entry points and main flows, `package.json`/run scripts, recent git history and any earlier demo video or screenshots. Identify the audience, viewing context, one-sentence product promise and three strongest differentiators. Choose a visual direction that fits the product rather than applying effects indiscriminately. Note whether the rules allow AI-generated footage and whether it must be disclosed. Write a table in your notes:
 
 | Judge must be convinced that | Where the video proves it | Scene |
 |---|---|---|
@@ -63,22 +63,24 @@ Read the rules page, the README, the project's own docs and any storyline notes.
 | the experience works | app running in a browser | ... |
 | what is real vs simulated | the project's own table | ... |
 
-**Done when** every row has a scene.
+**Done when** every row has a candidate scene and you can say in one sentence what the product does and for whom.
 
-### Phase A2: Direction interview (grill the user)
-Read [references/directions.md](references/directions.md). With the facts from Phase A, ask the user in rounds: audience, 2-3 concrete story directions (run panel **P1** first if the README has no clear story), voice, AI story shots (none / flow / api-key / gcloud), length; then the beats to record, data, slow calls, captions, music, pace; then honesty labels and the call to action. One recommendation per question, worded so "yes" accepts it. Record every answer in the brief's Decisions table.
-**Done when** the user confirmed the three-line summary you played back.
-
-### Phase B: Workspace
+### Phase B: Workspace and first look
 1. Copy the repo into a scratch folder, then install: `npm ci`.
 2. Copy `templates/` into the copy as `video/` (keep the structure: `video/lib`, `video/pages`, `video/scenes`, `video/final.mjs`, `video/narration.mjs`, ...). Add to `package.json` scripts: `"video:final": "node video/final.mjs"`. Add no dependencies.
 3. Add `video/out/` to `.gitignore` in the copy.
+4. First look: start the app from the copy the way the README says (a throwaway test account if it needs a sign-in), open it with Playwright at 1920x1080 and screenshot the main screens. Note what works, what is broken or empty, and what needs credentials or paid calls. These are facts for the interview, not questions.
+**Done when** you have seen the app's main screens yourself (or know exactly why it cannot start).
+
+### Phase B1: Direction interview (grill the user)
+Read [references/directions.md](references/directions.md). With the facts from Phases A and B (what you read and what you saw running), ask the user in rounds: audience, 2-3 concrete story directions (run panel **P1** first if the README has no clear story), voice, AI story shots (none / flow / api-key / gcloud), length; then the beats to record, data, slow calls, captions, music, pace; then honesty labels and the call to action. One recommendation per question, worded so "yes" accepts it. Record every answer in the brief's Decisions table.
+**Done when** the user confirmed the three-line summary you played back.
 
 ### Phase B2: Story (brief, panel, gate G1)
 A demo is a story about a person, not a feature tour. Read [references/storytelling.md](references/storytelling.md).
 1. Fill `video/story/brief.md` (copied from the templates): logline, protagonist, world before, inciting change, stakes, the product as guide, journey beats (each one a need of the protagonist and a proof-map row), trust beat, world after, call to action, emotional curve, and a footage plan for the five acts (hook, turn, journey, trust, resolution).
-2. Build it from the direction the user chose in Phase A2 ([references/panels.md](references/panels.md) P1 supplies the alternatives).
-3. AI-generated story shots follow the user's Phase A2 answer (`AI video:` none, flow, api-key or gcloud; Gemini Omni Flash 1.2 only, the person and the place, never the product, at most about 20% of runtime, only if the rules allow it). Never use Veo or a model announced for retirement.
+2. Build it from the direction the user chose in Phase B1 ([references/panels.md](references/panels.md) P1 supplies the alternatives).
+3. AI-generated story shots follow the user's Phase B1 answer (`AI video:` none, flow, api-key or gcloud; Gemini Omni Flash 1.2 only, the person and the place, never the product, at most about 20% of runtime, only if the rules allow it). Never use Veo or a model announced for retirement.
 4. Run review gate **G1** (Story director, Contest judge, Target user; as separate subagents when your agent can start them). At most two rounds; log results in the brief.
 **Done when** G1 passes (or its remaining issues are logged) and every logline claim maps to a proof-map row.
 
@@ -112,7 +114,7 @@ Fix real bugs **in the copy**, minimally, run the project's own checks (`npm run
 **Done when** G2 passes: the stranger-retell and feature-tour tests pass and every proof-map row is spoken or shown.
 
 ### Phase D2: Generated story shots (only if the brief's AI video is not none)
-Skip unless the user chose a route in Phase A2. Read [references/ai-video.md](references/ai-video.md).
+Skip unless the user chose a route in Phase B1. Read [references/ai-video.md](references/ai-video.md).
 1. Run panel **P2** (hook and story shots) if the hook is not settled. In `narration.mjs` mark the scene `kind: "ai-video"` with its `shots`, describe each person once in `aiVideo.cast` and the look in `aiVideo.style`. Shots are 4-10 s, one moment each, slow camera, no dialogue, no product UI. Write them as ordinary documentary footage, not "cinematic" (realism rules in references/ai-video.md), and ask the user to keep the most natural of 2-3 takes.
 2. `node video/ai-video-prompts.mjs` writes `video/ai-video/PROMPTS.md` (reference stills per person, one prompt per shot, Flow settings and a credit estimate). Route **flow**: ask the user once to generate the clips in Google Flow (Omni Flash 1.2, 16:9, downloaded at 1080p) and save them in `video/ai-video/` under the names shown; continue with everything else meanwhile. Routes **api-key** / **gcloud**: run `node video/ai-video-generate.mjs --via <route>` without `--yes`, show the user the estimate, and re-run with `--yes` only after they agree; never ask for the key in chat.
 3. Clips are ingested when the scene records: 1080p, 30 fps, the clip's own audio dropped, fitted to the narration, the bottom-right watermark covered by the opaque "Dramatization · AI-generated" chip, captions kept left of it. Missing clips show a placeholder and `final.mjs` prints NOT DELIVERABLE.
@@ -223,7 +225,7 @@ Levers, in order: shorten lines; reduce `tail` values; raise speech rate (not ab
 | [references/voices.md](references/voices.md) | the user wants a different or more natural voice, or you are not on Windows |
 | [references/captions.md](references/captions.md) | the user wants word-by-word captions or more precise caption timing |
 | [references/elevenlabs.md](references/elevenlabs.md) | the user asks for ElevenLabs specifically |
-| [references/directions.md](references/directions.md) | running the direction interview (Phase A2) |
+| [references/directions.md](references/directions.md) | running the direction interview (Phase B1) |
 | [references/storytelling.md](references/storytelling.md) | writing the story brief and narration (Phase B2, D) |
 | [references/panels.md](references/panels.md) | running a brainstorming panel (P1-P4) or a review gate (G1-G4) |
 | [references/ai-video.md](references/ai-video.md) | the user chose AI story shots (Gemini Omni Flash 1.2 via Flow, an API key or gcloud; Phases B2 and D2) |

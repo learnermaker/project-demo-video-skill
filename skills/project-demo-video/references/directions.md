@@ -4,7 +4,7 @@ The creative choices are the user's; the facts are yours. Before writing the sto
 
 ## Rules
 
-1. **Facts first, yourself.** Read the README, the rules page, the code and the running app (Phase A) before asking anything. Never ask what you can find out: the length limit, the required technology, whether a sign-in exists, what the app can show.
+1. **Facts first, yourself.** Read the README, the rules page and the code (Phase A) and look at the app running (Phase B first look) before asking anything. Never ask what you can find out: the length limit, the required technology, whether a sign-in exists, what the app can show.
 2. **Rounds, not a quiz.** A round holds every open decision whose prerequisites are answered (the frontier). Ask the whole round, then stop and wait. Typically 2-3 rounds for a video. If the user asks for one question at a time, do that.
 3. **A recommendation on every question**, worded so that "yes" accepts it, with a one-line reason grounded in what you found ("the rules say judges may not run the app, so the video must show the sign-in working").
 4. **Directions are concrete.** When you offer story directions, write each as a one-line logline plus its opening shot, built from this project's real screens, never generic.

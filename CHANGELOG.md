@@ -2,7 +2,8 @@
 
 ## 1.2.0 (unreleased)
 
-- Direction interview (Phase A2, `references/directions.md`): the agent grills the user in rounds with a recommended answer per question (audience, story directions, voice, AI video, length, beats, data, slow calls, captions, music, pace, honesty, call to action) and records decisions in the brief.
+- Order of work: full repo context first (Phase A), workspace and a first look at the running app (Phase B), then the direction interview (Phase B1), then the story.
+- Direction interview (Phase B1, `references/directions.md`): the agent grills the user in rounds with a recommended answer per question (audience, story directions, voice, AI video, length, beats, data, slow calls, captions, music, pace, honesty, call to action) and records decisions in the brief.
 - Capture hardening: `overlayEveryPage` re-installs the overlay after navigations; `clickEl` waits for its target and scrolls to it; `scrollTo`; scroll-aware camera; request strip only with `wire`; recorder writes frames to disk, supports `pause`/`resume` and `d.cut()` for slow calls, and reports page/console errors and HTTP 5xx seen during a take; static cards wait for web fonts.
 - `lib/server.mjs`: `APP` config (start command, health URL, env), refuses a busy port, kills the whole process tree, fails fast if the app exits.
 - `final.mjs`: refuses scenes recorded with other narration lengths; `APP_SCENES`; optional `--music` bed ducked under the voice.

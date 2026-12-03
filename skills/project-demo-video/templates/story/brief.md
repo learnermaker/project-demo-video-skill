@@ -28,7 +28,7 @@ Fill every field with something concrete. See references/storytelling.md.
 | 4. Trust | | |
 | 5. Resolution | | |
 
-## Decisions (Phase A2 direction interview)
+## Decisions (Phase B1 direction interview)
 
 | Question | Answer | Why |
 |---|---|---|
