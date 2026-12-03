@@ -34,13 +34,14 @@ html.dim .transcript,html.dim .phone,html.dim .say,html.dim .bar,html.dim .devic
 /** Runs in the page: prefer overlayEveryPage(ctx, ...) below, which re-installs it after every navigation.
  *  `ticker` is the honesty label at the left of the last-request strip; say what is real and what is simulated.
  *  `wire` is the app's request-log URL the strip polls (omit it if the app has none: no strip, no 404s).
- *  `css` is app-specific layout (SIM_CSS), applied with the overlay so it also survives navigation. */
-export function installOverlay({ ticker = "", wire = "", css = "" } = {}) {
+ *  `css` is app-specific layout (SIM_CSS), applied with the overlay so it also survives navigation.
+ *  `labelTop` moves the step label (px from the top) off the app's own header or alerts. */
+export function installOverlay({ ticker = "", wire = "", css = "", labelTop = 66 } = {}) {
   if (document.getElementById("__cursor")) return; // already installed on this document
   const style = document.createElement("style");
   // the page may scroll (window.scrollTo / __scrollTo); only the viewer's scrollbar is hidden
   style.textContent = css + `
-html{overflow:hidden;background:#0b0f14}
+html{overflow:hidden}
 body{width:1920px;min-height:1080px;transform-origin:0 0;position:relative}
 html.dim #__ticker{opacity:0}
 #__ticker{position:fixed;left:70px;right:70px;bottom:146px;height:54px;z-index:99990;display:flex;align-items:center;gap:22px;padding:0 20px;border:1.5px solid #2a3a4a;border-radius:10px;background:#0f1620;font:500 20px "Cascadia Mono",Consolas,monospace;color:#9aa7b4;transition:opacity .4s;white-space:nowrap;overflow:hidden}
@@ -52,10 +53,13 @@ html.dim #__ticker{opacity:0}
 #__cursor.tap svg{transform:scale(.82)}
 .__ring{position:fixed;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:4px solid #37cdbe;z-index:99998;pointer-events:none;animation:__ring .6s ease-out forwards}
 @keyframes __ring{to{transform:scale(3.6);opacity:0}}
-#__label{position:fixed;left:70px;top:66px;z-index:99990;font:600 22px 'Segoe UI',system-ui,sans-serif;color:#04201d;background:#37cdbe;padding:4px 14px;border-radius:999px;opacity:0;transition:opacity .4s}
+#__label{position:fixed;left:70px;top:${labelTop}px;z-index:99990;font:600 22px 'Segoe UI',system-ui,sans-serif;color:#04201d;background:#37cdbe;padding:4px 14px;border-radius:999px;opacity:0;transition:opacity .25s}
 #__ticker:empty{display:none}
 `;
   document.head.appendChild(style);
+  // edges a zoom may reveal take the page's own background (an unstyled page stays white, not black)
+  const solid = (el) => { const c = getComputedStyle(el).backgroundColor; return c && c !== "transparent" && !/rgba\(.*,\s*0\)$/.test(c) ? c : ""; };
+  document.documentElement.style.background = solid(document.body) || solid(document.documentElement) || "#fff";
   const cur = document.createElement("div");
   cur.id = "__cursor";
   const last = (() => { try { return JSON.parse(sessionStorage.getItem("__cursor")); } catch { return null; } })() ?? [1208, 765];
@@ -76,7 +80,9 @@ html.dim #__ticker{opacity:0}
   // keep the newest transcript line in view
   setInterval(() => { const t = document.querySelector(".transcript"); if (t) t.scrollTop = t.scrollHeight; }, 150);
   window.__cam = { s: 1, tx: 0, ty: 0 };
+  let pos = last;
   window.__moveCursor = (x, y) => { // offset puts the arrow tip on (x, y)
+    pos = [x, y];
     cur.style.transform = `translate(${x - 8}px, ${y - 5}px)`;
     try { sessionStorage.setItem("__cursor", JSON.stringify([x, y])); } catch { /* storage blocked */ }
   };
@@ -85,7 +91,17 @@ html.dim #__ticker{opacity:0}
     const r = document.createElement("div"); r.className = "__ring"; r.style.left = x + "px"; r.style.top = y + "px";
     document.documentElement.appendChild(r); setTimeout(() => r.remove(), 700);
   };
-  window.__label = (t) => { label.style.opacity = "0"; setTimeout(() => { label.textContent = t; label.style.opacity = t ? "1" : "0"; }, 250); };
+  window.__label = (t) => { label.style.opacity = "0"; if (t) setTimeout(() => { label.textContent = t; label.style.opacity = "1"; }, 250); };
+  // move the camera; the cursor rides along so it stays on the same content
+  const camera = (s, tx, ty, ms) => {
+    const c = window.__cam;
+    const nx = (pos[0] - c.tx) / c.s * s + tx, ny = (pos[1] - c.ty) / c.s * s + ty;
+    window.__cam = { s, tx, ty };
+    document.body.style.transition = cur.style.transition = `transform ${ms}ms cubic-bezier(.45,.05,.25,1)`;
+    document.body.style.transform = s === 1 && !tx && !ty ? "none" : `translate(${tx}px, ${ty}px) scale(${s})`;
+    window.__moveCursor(nx, ny);
+    setTimeout(() => { cur.style.transition = ""; }, ms);
+  };
   // camera: zoom to a fraction of an element's box (layout coordinates), leaving the caption band free.
   window.__focus = (sel, o = {}) => {
     const el = document.querySelector(sel); if (!el) return;
@@ -97,17 +113,16 @@ html.dim #__ticker{opacity:0}
     const pad = o.pad ?? 30, usableH = o.usableH ?? 960;
     // past about 2x the viewer loses context; zoom once per beat and hold
     const s = Math.min(o.maxZoom ?? 2.0, 1920 / (w + 2 * pad), usableH / (h + 2 * pad));
-    const tx = -x * s + (1920 - w * s) / 2 + sx, ty = -y * s + (usableH - h * s) / 2 + sy;
-    window.__cam = { s, tx, ty };
+    // clamp so the zoomed page always fills the frame (no empty strip at an edge)
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const docH = Math.max(document.documentElement.scrollHeight, 1080);
+    const tx = clamp(-x * s + (1920 - w * s) / 2 + sx, 1920 - 1920 * s + sx, sx), ty = clamp(-y * s + (usableH - h * s) / 2 + sy, 1080 - docH * s + sy, sy);
     document.documentElement.classList.toggle("dim", Boolean(o.dim));
-    document.body.style.transition = `transform ${o.ms ?? 900}ms cubic-bezier(.45,.05,.25,1)`;
-    document.body.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+    camera(s, tx, ty, o.ms ?? 900);
   };
   window.__reset = (ms = 800) => {
-    window.__cam = { s: 1, tx: 0, ty: 0 };
     document.documentElement.classList.remove("dim");
-    document.body.style.transition = `transform ${ms}ms cubic-bezier(.45,.05,.25,1)`;
-    document.body.style.transform = "none";
+    camera(1, 0, 0, ms);
   };
   const find = (sel, text) => {
     const els = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length); // visible ones only
@@ -150,10 +165,24 @@ export async function clickEl(page, sel, { text, type, timeout = 15000 } = {}) {
     .catch(() => { throw new Error(`clickEl: ${sel} ${text ?? ""} not found within ${timeout} ms`); });
   let pt = await where();
   if (pt.y < 0 || pt.y > 980 || pt.x < 0 || pt.x > 1920) { await scrollTo(page, sel, { text }); pt = await where(); } // keep it above the caption band
-  await page.evaluate(([x, y]) => window.__moveCursor(x, y), [pt.x, pt.y]);
-  await new Promise((r) => setTimeout(r, 480));
+  // glide, then measure again: if the layout shifted during the glide, glide again so the click lands on target
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(([x, y]) => window.__moveCursor(x, y), [pt.x, pt.y]);
+    await new Promise((r) => setTimeout(r, i ? 300 : 480));
+    const now = await where();
+    if (!now) throw new Error(`clickEl: ${sel} ${text ?? ""} disappeared before the click`);
+    if (Math.hypot(now.x - pt.x, now.y - pt.y) < 4) break;
+    pt = now;
+  }
   await page.mouse.move(pt.x, pt.y);
   await page.evaluate(([x, y]) => window.__clickFx(x, y), [pt.x, pt.y]);
   await page.mouse.down(); await page.mouse.up();
   if (type) await page.keyboard.type(type, { delay: 24 });
+}
+
+/** Node-side: glide to a <select>, show the click, choose an option (value or label). Same 15 s wait as clickEl. */
+export async function selectEl(page, sel, value, { timeout = 15000 } = {}) {
+  await clickEl(page, sel, { timeout });
+  await page.keyboard.press("Escape"); // close the native list the click opened; selectOption sets the value
+  await page.locator(sel).first().selectOption(value, { timeout });
 }

@@ -19,6 +19,7 @@ Wait on the element that proves a step (`clickEl` waits up to 15 s for its targe
 **Overlay** (`lib/overlay.mjs`), injected into the recorded app page only (the app itself is not edited):
 - a 1920x1080 layout override (`SIM_CSS`);
 - installed with `overlayEveryPage(ctx, { ticker, wire, css })` before `page.goto`, as an init script, so it is re-installed after every navigation, sign-in redirect or reload (the cursor keeps its last position); `css` is the app layout (`SIM_CSS`);
+- the zoom never shows an empty edge (clamped to the page), edges take the page's own background, and the cursor rides along with every zoom so it stays on the same content; `labelTop` moves the step label;
 - the page can still scroll programmatically: `scrollTo(page, sel)` resets the camera and smooth-scrolls the element to the middle; `clickEl` scrolls first when its target is off screen or under the caption band; the camera math accounts for the scroll offset;
 - a visible cursor, drawn about twice real size so it reads at video scale, glides to each target, taps, and a ring shows the click; wait about 0.5 s for the glide before clicking, and wait for a camera move to finish before aiming (coordinates are measured on screen);
 - a step label chip (top left) naming the beat in at most 12 words;

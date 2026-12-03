@@ -128,7 +128,7 @@ Edit only what is project-specific:
 |---|---|
 | `video/narration.mjs` | your scenes and lines |
 | `video/lib/server.mjs` | `APP`: the start command, health URL and env for a fresh data folder |
-| `video/scenes/sim.mjs` | your app's steps with `clickEl` (waits for the element, scrolls to it), `scrollTo`, `d.cut(...)` around waits over 2 s, the camera zooms (`lens(...)`, `zoomWire`); `overlayEveryPage` options (`ticker`, `wire`, `css`) |
+| `video/scenes/sim.mjs` | your app's steps with `clickEl` (waits for the element, scrolls to it, re-aims if the layout shifts), `selectEl`, `scrollTo`, `d.cut(...)` around waits over 2 s, the camera zooms (`lens(...)`, `zoomWire`); `overlayEveryPage` options (`ticker`, `wire`, `css`, `labelTop`); `startRecorder(page, dir, { ignore })` for errors the take expects |
 | `video/scenes/static.mjs` | terminal commands (`CMD`), `codeBlocks` (file + regex of the first line + line count + highlight regexes), hook/close page calls |
 | `video/proofs.mjs`, `video/proof-auth.mjs` | the real commands that prove your claims; they print status codes and error names only |
 | `video/pages/*.html` | text, colours, tiles, diagram boxes, table rows, links |

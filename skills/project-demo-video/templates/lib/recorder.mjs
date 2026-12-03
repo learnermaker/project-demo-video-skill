@@ -10,7 +10,8 @@ import ffmpegPath from "ffmpeg-static";
 
 const now = () => performance.timeOrigin + performance.now(); // ms, wall clock
 
-export async function startRecorder(page, workDir) {
+/** `ignore`: a RegExp for errors this take expects (for example the login page's own 401: /401 \(Unauthorized\)/). */
+export async function startRecorder(page, workDir, { ignore } = {}) {
   if (!workDir) throw new Error("startRecorder(page, workDir): workDir is required (frames are written there)");
   rmSync(workDir, { recursive: true, force: true });
   mkdirSync(workDir, { recursive: true });
@@ -24,9 +25,10 @@ export async function startRecorder(page, workDir) {
     frames.push({ t: now() - pausedMs, name });
   };
   const errors = [];
-  const onPageError = (e) => errors.push(`page error: ${e.message}`);
-  const onConsole = (m) => { if (m.type() === "error") errors.push(`console: ${m.text().slice(0, 160)}`); };
-  const onResponse = (r) => { if (r.status() >= 500) errors.push(`HTTP ${r.status()} ${r.url().slice(0, 120)}`); };
+  const note = (e) => { if (!ignore?.test(e)) errors.push(e); };
+  const onPageError = (e) => note(`page error: ${e.message}`);
+  const onConsole = (m) => { if (m.type() === "error") note(`console: ${m.text().slice(0, 160)}`); };
+  const onResponse = (r) => { if (r.status() >= 500) note(`HTTP ${r.status()} ${r.url().slice(0, 120)}`); };
   page.on("pageerror", onPageError); page.on("console", onConsole); page.on("response", onResponse);
   cdp.on("Page.screencastFrame", ({ data, sessionId }) => {
     add(Buffer.from(data, "base64"));

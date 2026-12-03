@@ -33,3 +33,9 @@ Symptoms seen in real builds. Look here first when something on the video is wro
 | `narration changed since these scenes were recorded` | durations changed after recording; re-record the named scenes with `--reuse-tts` |
 | `recorder: N error(s) while recording` | an error toast or failed request may be in the take; look at the frames, fix the cause, record again |
 | Music drowns the voice | lower `--music-lufs` (default -30) or pick a calmer track |
+| Click lands next to the button | the layout shifted while the cursor glided; `clickEl` now re-measures and re-aims (up to 3 times); wait for the shifting element first if it still misses |
+| Unstyled page (a bare login form) turns dark | old overlay forced a dark page background; the overlay now copies the page's own background |
+| Step label covers the app's header or alert | pass `labelTop` to `overlayEveryPage` |
+| The app's own bottom bar sits under the captions | move it up in `SIM_CSS` (keep the bottom 100 px free) |
+| A take shows "already running" or leftover state | server-side state from an earlier try; record from a fresh `startServer` (new data folder) every time |
+| Expected errors (the login page's own 401) flagged as failures | `startRecorder(page, dir, { ignore: /401/ })` |
