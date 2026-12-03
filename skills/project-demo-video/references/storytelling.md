@@ -32,6 +32,15 @@ Fill `video/story/brief.md` (template: `templates/story/brief.md`) before writin
 
 Shorter videos keep the acts and shrink them; never drop act 4 when the contest asks for proof of a technology.
 
+## What judges reward (2025-2026 hackathon guidance)
+
+- Judges often decide from the video alone and stop at the limit: the payoff must land before 2:50 ([Devpost rules example](https://web5.devpost.com/rules)).
+- The first 30 seconds say what it is and for whom, and the real product is on screen within about 20 seconds; cut backstory first, never the proof ([judging notes](https://dev.to/kurbaitaev/what-judges-actually-score-notes-from-a-year-of-hackathon-judging-3p4l)).
+- One memorable point, not a feature list; 3-5 features that visibly work, no slides ([Product Hunt](https://www.producthunt.com/stories/5-pro-tips-for-making-a-great-product-demo-video), [AI Tinkerers guide](https://aitinkerers.org/docs/public/video_production_guide.md?markdown=1)).
+- The sponsor or required technology is shown working, prominently, not just named.
+- Audio quality and readable text matter more than effects: a clear voice, captions for muted viewing, zooms on small UI ([Loom](https://www.atlassian.com/blog/loom/product-launch-video)).
+- Polish does not rescue a demo that fails on screen; a clean real run does.
+
 ## Writing rules
 
 - Every journey line says what the protagonist wants or gets ("Maya needs someone else to drive"), then the screen shows the product doing it. Name a feature only after showing what it did.

@@ -26,3 +26,10 @@ Symptoms seen in real builds. Look here first when something on the video is wro
 | `final.mjs` prints NOT DELIVERABLE | a AI shot is still a placeholder; save the clip as `video/ai-video/<shot id>.mp4` and re-record that scene |
 | Part of the Gemini watermark shows next to the chip | the mark is outside the default box; measure it on `video/out/ai-corner-<shot>.png` and set `watermark` on the scene |
 | AI video scene holds its last frame | footage shorter than the narration; add a shot or shorten the lines over it |
+| Cursor, zoom or labels vanish after a click | the click navigated to a new page; install with `overlayEveryPage(ctx, ...)` before `page.goto`, not `page.evaluate(installOverlay)` |
+| `clickEl: ... not found within 15000 ms` | wrong selector, the element is hidden, or the step before it failed; look at the last frame and the recorder's error list |
+| Recording shows old data | a server from an earlier run still held the port; `startServer` now refuses a busy port: stop the old process |
+| Dead air while the app thinks | wrap the wait in `d.cut(() => page.waitForSelector(result))` |
+| `narration changed since these scenes were recorded` | durations changed after recording; re-record the named scenes with `--reuse-tts` |
+| `recorder: N error(s) while recording` | an error toast or failed request may be in the take; look at the frames, fix the cause, record again |
+| Music drowns the voice | lower `--music-lufs` (default -30) or pick a calmer track |

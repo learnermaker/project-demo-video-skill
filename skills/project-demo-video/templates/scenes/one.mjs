@@ -13,7 +13,7 @@ mkdirSync(outDir, { recursive: true });
 const durations = JSON.parse(readFileSync(durFile, "utf8"));
 const texts = Object.fromEntries(scenes.flatMap((s) => s.segs).map((g) => [g.id, g.text]));
 const wanted = ids.split(",");
-const server = wanted.includes("sim") ? await startServer({ port: 8787, dataDir: ".data-video-one" }) : undefined;
+const server = wanted.includes("sim") /* scenes that drive the running app, as APP_SCENES in final.mjs */ ? await startServer({ port: 8787, dataDir: ".data-video-one" }) : undefined;
 const browser = await chromium.launch();
 try {
   for (const id of wanted) {

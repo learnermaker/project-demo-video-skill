@@ -5,6 +5,7 @@
 //   4. two cuts: with voice, and captions only (no voice), plus the .srt
 // Usage: node video/final.mjs [--scenes sim,close] [--reuse-tts] [--reuse-proofs] [--out <dir>]
 //          [--tts windows|say|espeak|piper|command] [--voice <name or model.onnx>] [--tts-cmd "<cli> {text} {out}"] [--rate n] [--karaoke]
+//          [--music <file> [--music-lufs -30]]
 import { chromium } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -24,6 +25,7 @@ const finalDir = arg("out", `${outDir}final/`).replace(/\\/g, "/").replace(/\/?$
 mkdirSync(finalDir, { recursive: true });
 const only = arg("scenes", "") ? arg("scenes").split(",") : scenes.map((s) => s.id);
 const LIMIT = 180; // seconds: the rules say "less than three minutes"
+const APP_SCENES = ["sim"]; // scenes that drive the running app: the server starts only when one of them records
 
 const assembleOnly = flag("assemble-only"); // re-mux from the existing scene recordings
 // 1. narration
@@ -44,7 +46,7 @@ if (!assembleOnly && (!flag("reuse-proofs") || !existsSync(`${outDir}proofs.json
 
 // 3. scenes
 const browser = assembleOnly ? undefined : await chromium.launch();
-const server = !assembleOnly && only.includes("sim") ? await startServer({ port: 8787, dataDir: ".data-video-final" }) : undefined;
+const server = !assembleOnly && only.some((id) => APP_SCENES.includes(id)) ? await startServer({ port: 8787, dataDir: ".data-video-final" }) : undefined;
 try {
   for (const id of assembleOnly ? [] : only) {
     const scene = scenes.find((s) => s.id === id);
@@ -65,11 +67,16 @@ const run = (args, label) => {
 };
 let offset = 0;
 const timeline = [];
+const stale = [];
 for (const s of scenes) {
+  if (!existsSync(`${outDir}${s.id}.marks.json`)) throw new Error(`scene ${s.id} was never recorded; run with --scenes ${s.id}`);
   const m = JSON.parse(readFileSync(`${outDir}${s.id}.marks.json`, "utf8"));
+  // a scene recorded with other narration lengths would drift out of sync with the voice
+  if (m.marks.some((k) => Math.abs(k.end - k.start - (durations[k.id] ?? -1)) > 0.05)) stale.push(s.id);
   timeline.push({ scene: s.id, title: s.title, kind: s.kind ?? "recorded", start: offset, seconds: m.seconds, marks: m.marks.map((k) => ({ ...k, gStart: offset + k.start, gEnd: offset + k.end })) });
   offset += m.seconds;
 }
+if (stale.length) throw new Error(`narration changed since these scenes were recorded: ${stale.join(", ")}. Re-record them: --scenes ${stale.join(",")} --reuse-tts`);
 const total = offset;
 console.log(`total runtime ${total.toFixed(1)} s`);
 if (total >= LIMIT) throw new Error(`video is ${total.toFixed(1)} s; the limit is ${LIMIT} s`);
@@ -169,7 +176,23 @@ const level = () => run(["-y", "-i", mix, "-af", `volume=${gain.toFixed(2)}dB,al
 for (let pass = 0; pass < 3 && Number.isFinite(loud) && Math.abs(-16 - loud) > 0.5; pass++) { gain = Math.min(20, gain + (-16 - loud)); level(); loud = lufs(leveled); }
 if (gain === 0) level(); // already on target, or silent: copy through the limiter unchanged in level
 console.log(`voice loudness ${Number.isFinite(loud) ? loud.toFixed(1) : "n/a"} LUFS after ${gain.toFixed(1)} dB gain`);
-run(["-y", "-i", leveled, "-c:a", "aac", "-b:a", "192k", `${outDir}_voice.m4a`], "voice encode");
+// optional music bed (--music <file>; its licence is the user's job): about 14 LU under the voice (--music-lufs),
+// pushed down further while someone speaks (sidechain), faded in and out, then the same peak limiter.
+let voiceTrack = leveled;
+const music = arg("music");
+if (music) {
+  if (!existsSync(music)) throw new Error(`--music ${music} not found`);
+  const bed = Number(arg("music-lufs", "-30")) - lufs(music), withMusic = `${outDir}_music.wav`;
+  if (!Number.isFinite(bed)) throw new Error(`--music ${music}: could not measure its loudness`);
+  const st = "aformat=sample_rates=48000:channel_layouts=stereo";
+  run(["-y", "-i", leveled, "-stream_loop", "-1", "-i", music, "-filter_complex",
+    `[0:a]${st},asplit[v][key];[1:a]${st},volume=${bed.toFixed(2)}dB,afade=t=in:d=2,afade=t=out:st=${Math.max(0, total - 3).toFixed(2)}:d=3[m];` +
+    "[m][key]sidechaincompress=threshold=0.03:ratio=6:attack=30:release=500[d];[v][d]amix=inputs=2:normalize=0,alimiter=limit=0.8:level=false[o]",
+    "-map", "[o]", "-t", total.toFixed(3), "-c:a", "pcm_s16le", withMusic], "music bed");
+  voiceTrack = withMusic;
+  console.log(`music bed: about ${arg("music-lufs", "-30")} LUFS under the voice, ducked while speaking`);
+}
+run(["-y", "-i", voiceTrack, "-c:a", "aac", "-b:a", "192k", `${outDir}_voice.m4a`], "voice encode");
 
 const assEsc = `${outDir}captions.ass`.replace(/\\/g, "/").replace(/:/g, "\\:");
 const vf = `ass='${assEsc}'`;

@@ -21,6 +21,12 @@ export function director({ rec, durations, texts, scene, outDir }) {
       const wait = start + dur + tail * 0.45 - rec.elapsed(); // tails are trimmed globally to fit the time limit
       if (wait > 0) await sleep(wait * 1000);
     },
+    /** Run `wait` (a slow build, a model call) off camera: the footage jumps from before to after it.
+     *  Use for waits longer than about 2 s; the video shows a cut, never a faked fast result. */
+    async cut(wait) {
+      rec.pause();
+      try { await wait(); } finally { await rec.resume(); }
+    },
     save(totalSeconds) {
       writeFileSync(`${outDir}${scene}.marks.json`, JSON.stringify({ scene, seconds: Number(totalSeconds.toFixed(3)), marks }, null, 2));
     },

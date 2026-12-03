@@ -31,13 +31,17 @@ export const SIM_CSS = `
 html.dim .transcript,html.dim .phone,html.dim .say,html.dim .bar,html.dim .device-title{opacity:.07;transition:opacity .5s}
 `;
 
-/** Runs in the page once, after the CSS is added: page.evaluate(installOverlay, { ticker: "SIMULATED X · REAL Y" }).
- *  `ticker` is the honesty label at the left of the last-request strip; say what is real and what is simulated. */
-export function installOverlay({ ticker = "" } = {}) {
+/** Runs in the page: prefer overlayEveryPage(ctx, ...) below, which re-installs it after every navigation.
+ *  `ticker` is the honesty label at the left of the last-request strip; say what is real and what is simulated.
+ *  `wire` is the app's request-log URL the strip polls (omit it if the app has none: no strip, no 404s).
+ *  `css` is app-specific layout (SIM_CSS), applied with the overlay so it also survives navigation. */
+export function installOverlay({ ticker = "", wire = "", css = "" } = {}) {
+  if (document.getElementById("__cursor")) return; // already installed on this document
   const style = document.createElement("style");
-  style.textContent = `
+  // the page may scroll (window.scrollTo / __scrollTo); only the viewer's scrollbar is hidden
+  style.textContent = css + `
 html{overflow:hidden;background:#0b0f14}
-body{width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;position:relative}
+body{width:1920px;min-height:1080px;transform-origin:0 0;position:relative}
 html.dim #__ticker{opacity:0}
 #__ticker{position:fixed;left:70px;right:70px;bottom:146px;height:54px;z-index:99990;display:flex;align-items:center;gap:22px;padding:0 20px;border:1.5px solid #2a3a4a;border-radius:10px;background:#0f1620;font:500 20px "Cascadia Mono",Consolas,monospace;color:#9aa7b4;transition:opacity .4s;white-space:nowrap;overflow:hidden}
 #__ticker b{color:#37cdbe;font:700 17px 'Segoe UI',system-ui,sans-serif;letter-spacing:.06em}
@@ -54,7 +58,8 @@ html.dim #__ticker{opacity:0}
   document.head.appendChild(style);
   const cur = document.createElement("div");
   cur.id = "__cursor";
-  cur.style.transform = "translate(1200px, 760px)";
+  const last = (() => { try { return JSON.parse(sessionStorage.getItem("__cursor")); } catch { return null; } })() ?? [1208, 765];
+  cur.style.transform = `translate(${last[0] - 8}px, ${last[1] - 5}px)`; // where it was before a navigation
   // drawn about twice real size so it reads at video scale and leads the viewer's eye to each target
   cur.innerHTML = '<svg viewBox="0 0 24 24" width="64" height="64"><path d="M3 2l7 19 3-8 8-3z" fill="#fff" stroke="#0b0f14" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   document.documentElement.appendChild(cur);
@@ -63,15 +68,18 @@ html.dim #__ticker{opacity:0}
   const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
   const poll = async () => {
     try {
-      const w = await (await fetch("/api/wire")).json(), e = w[w.length - 1];
+      const w = await (await fetch(wire)).json(), e = w[w.length - 1];
       if (e) tick.innerHTML = `${ticker ? `<b>${esc(ticker)}</b><span class="sep">|</span>` : ""}last call <span class="v">${esc(e.request)} · ${esc(e.rpc)}${e.tool ? " · " + esc(e.tool) : ""}</span><span class="sep">|</span><span class="v">${e.status} · ${e.ms} ms</span><span class="sep">|</span>as <span class="v">${esc(e.as)} (${esc(e.via)})</span>`;
     } catch { /* server busy */ }
   };
-  poll(); setInterval(poll, 500);
+  if (wire) { poll(); setInterval(poll, 500); }
   // keep the newest transcript line in view
   setInterval(() => { const t = document.querySelector(".transcript"); if (t) t.scrollTop = t.scrollHeight; }, 150);
   window.__cam = { s: 1, tx: 0, ty: 0 };
-  window.__moveCursor = (x, y) => { cur.style.transform = `translate(${x - 8}px, ${y - 5}px)`; }; // offset puts the arrow tip on (x, y)
+  window.__moveCursor = (x, y) => { // offset puts the arrow tip on (x, y)
+    cur.style.transform = `translate(${x - 8}px, ${y - 5}px)`;
+    try { sessionStorage.setItem("__cursor", JSON.stringify([x, y])); } catch { /* storage blocked */ }
+  };
   window.__clickFx = (x, y) => {
     cur.classList.add("tap"); setTimeout(() => cur.classList.remove("tap"), 160);
     const r = document.createElement("div"); r.className = "__ring"; r.style.left = x + "px"; r.style.top = y + "px";
@@ -81,14 +89,15 @@ html.dim #__ticker{opacity:0}
   // camera: zoom to a fraction of an element's box (layout coordinates), leaving the caption band free.
   window.__focus = (sel, o = {}) => {
     const el = document.querySelector(sel); if (!el) return;
-    const c = window.__cam, r = el.getBoundingClientRect();
+    const c = window.__cam, r = el.getBoundingClientRect(), sx = window.scrollX, sy = window.scrollY;
     const crop = o.crop ?? [0, 0, 1, 1];
-    const x = (r.left - c.tx) / c.s + crop[0] * r.width / c.s, y = (r.top - c.ty) / c.s + crop[1] * r.height / c.s;
+    // body coordinates of the region (undo the current camera and the page scroll)
+    const x = (r.left + sx - c.tx) / c.s + crop[0] * r.width / c.s, y = (r.top + sy - c.ty) / c.s + crop[1] * r.height / c.s;
     const w = (crop[2] - crop[0]) * r.width / c.s, h = (crop[3] - crop[1]) * r.height / c.s;
     const pad = o.pad ?? 30, usableH = o.usableH ?? 960;
     // past about 2x the viewer loses context; zoom once per beat and hold
     const s = Math.min(o.maxZoom ?? 2.0, 1920 / (w + 2 * pad), usableH / (h + 2 * pad));
-    const tx = -x * s + (1920 - w * s) / 2, ty = -y * s + (usableH - h * s) / 2;
+    const tx = -x * s + (1920 - w * s) / 2 + sx, ty = -y * s + (usableH - h * s) / 2 + sy;
     window.__cam = { s, tx, ty };
     document.documentElement.classList.toggle("dim", Boolean(o.dim));
     document.body.style.transition = `transform ${o.ms ?? 900}ms cubic-bezier(.45,.05,.25,1)`;
@@ -100,20 +109,47 @@ html.dim #__ticker{opacity:0}
     document.body.style.transition = `transform ${ms}ms cubic-bezier(.45,.05,.25,1)`;
     document.body.style.transform = "none";
   };
+  const find = (sel, text) => {
+    const els = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length); // visible ones only
+    return text ? els.find((e) => e.textContent.trim().startsWith(text)) : els[0];
+  };
+  // smooth page scroll that brings an element to the middle of the frame (camera reset first)
+  window.__scrollTo = (sel, text) => {
+    const el = find(sel, text); if (!el) return false;
+    window.__reset(400);
+    setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 420); // after the camera is back at 1x
+    return true;
+  };
   // on-screen center of an element (accounts for the camera transform)
   window.__center = (sel, text) => {
-    const els = [...document.querySelectorAll(sel)];
-    const el = text ? els.find((e) => e.textContent.trim().startsWith(text)) : els[0];
+    const el = find(sel, text);
     if (!el) return null;
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   };
 }
 
-/** Node-side: glide the cursor to an element, click it with a highlight ring. */
-export async function clickEl(page, sel, { text, type } = {}) {
-  const pt = await page.evaluate(([s, t]) => window.__center(s, t), [sel, text ?? null]);
-  if (!pt) throw new Error(`clickEl: ${sel} ${text ?? ""} not found`);
+/** Node-side: install the overlay on every page of the context (before page.goto), so the cursor, camera, labels
+ *  and app CSS survive full-page navigations, sign-in redirects and reloads. */
+export async function overlayEveryPage(ctx, opts = {}) {
+  await ctx.addInitScript({ content: `(() => { const go = () => (${installOverlay})(${JSON.stringify(opts)});
+    document.readyState === "loading" ? addEventListener("DOMContentLoaded", go) : go(); })();` });
+}
+
+/** Node-side: smooth-scroll the page until the element is in the middle of the frame. */
+export async function scrollTo(page, sel, { text } = {}) {
+  await page.waitForFunction(([s, t]) => window.__scrollTo?.(s, t), [sel, text ?? null], { timeout: 15000 });
+  await page.waitForTimeout(1300); // camera reset, then the smooth scroll, before anything else moves
+}
+
+/** Node-side: wait until the element is rendered, scroll to it if it is off screen, glide the cursor to it,
+ *  click it with a highlight ring, optionally type. Waits on the element itself, never on a fixed sleep. */
+export async function clickEl(page, sel, { text, type, timeout = 15000 } = {}) {
+  const where = () => page.evaluate(([s, t]) => window.__center(s, t), [sel, text ?? null]);
+  await page.waitForFunction(([s, t]) => window.__center?.(s, t), [sel, text ?? null], { timeout })
+    .catch(() => { throw new Error(`clickEl: ${sel} ${text ?? ""} not found within ${timeout} ms`); });
+  let pt = await where();
+  if (pt.y < 0 || pt.y > 980 || pt.x < 0 || pt.x > 1920) { await scrollTo(page, sel, { text }); pt = await where(); } // keep it above the caption band
   await page.evaluate(([x, y]) => window.__moveCursor(x, y), [pt.x, pt.y]);
   await new Promise((r) => setTimeout(r, 480));
   await page.mouse.move(pt.x, pt.y);

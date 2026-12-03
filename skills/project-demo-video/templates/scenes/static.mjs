@@ -13,12 +13,13 @@ async function open(browser, name, args, scene) {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const page = await ctx.newPage();
   await page.goto(pathToFileURL(`${pages}${name}.html`).href);
+  await page.evaluate(() => document.fonts.ready); // web fonts in before the first frame
   await page.waitForTimeout(400);
-  const rec = await startRecorder(page);
+  const rec = await startRecorder(page, args.workDir);
   const d = director({ rec, durations: args.durations, texts: args.texts, scene, outDir: args.outDir });
   const finish = async () => {
     await d.hold(0.4);
-    const stats = await rec.stop(`${args.outDir}${scene}.mp4`, args.workDir);
+    const stats = await rec.stop(`${args.outDir}${scene}.mp4`);
     d.save(stats.seconds);
     await ctx.close();
     return stats;

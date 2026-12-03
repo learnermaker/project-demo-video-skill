@@ -1,19 +1,19 @@
 // Scene "sim": the real simulator (npm run demo) driven in a browser: Echo Show + Sam's phone, the Thread Lens,
 // and the "Under the hood" wire log. Everything on screen is the live app talking to the live MCP server.
-import { SIM_CSS, installOverlay, clickEl } from "../lib/overlay.mjs";
+import { SIM_CSS, overlayEveryPage, clickEl } from "../lib/overlay.mjs";
 import { startRecorder } from "../lib/recorder.mjs";
 import { director } from "../lib/director.mjs";
 
 export async function recordSim({ browser, base, durations, texts, outDir, workDir }) {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: "America/Los_Angeles", locale: "en-US" });
+  // the overlay (cursor, camera, labels, request strip) and the app CSS come back after any navigation
+  await overlayEveryPage(ctx, { ticker: "SIMULATED ALEXA+ · REAL MCP SERVER", wire: "/api/wire", css: SIM_CSS });
   const page = await ctx.newPage();
   await page.goto(`${base}/`);
   await page.waitForFunction(() => /— Maya/.test(document.querySelector(".echo .device-title")?.textContent ?? "") && /— Sam/.test(document.querySelector(".phone .device-title")?.textContent ?? ""), null, { timeout: 20000 });
-  await page.addStyleTag({ content: SIM_CSS });
-  await page.evaluate(installOverlay, { ticker: "SIMULATED ALEXA+ · REAL MCP SERVER" });
   await page.waitForTimeout(600);
 
-  const rec = await startRecorder(page);
+  const rec = await startRecorder(page, workDir);
   const d = director({ rec, durations, texts, scene: "sim", outDir });
   const ask = async (text) => {
     await clickEl(page, ".say input", { type: text });
@@ -90,7 +90,7 @@ export async function recordSim({ browser, base, durations, texts, outDir, workD
     await lens([0, 0, 1, 0.55], { maxZoom: 2.0, dim: true });
   }, { tail: 1.6 });
   await d.hold(0.8);
-  const stats = await rec.stop(`${outDir}sim.mp4`, workDir);
+  const stats = await rec.stop(`${outDir}sim.mp4`);
   d.save(stats.seconds);
   await ctx.close();
   return stats;
